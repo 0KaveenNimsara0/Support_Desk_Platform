@@ -1,6 +1,7 @@
+import uuid
 from datetime import datetime
 from typing import List, TYPE_CHECKING
-from sqlalchemy import BigInteger, String, Text, ForeignKey, DateTime
+from sqlalchemy import BigInteger, String, Text, ForeignKey, DateTime, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -31,9 +32,9 @@ class KnowledgeArticle(Base):
         nullable=False
     )
 
-    created_by: Mapped[int] = mapped_column(
-        BigInteger,
-        ForeignKey("users.user_id"),
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.user_id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )

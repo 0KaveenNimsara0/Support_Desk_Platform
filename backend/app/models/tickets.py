@@ -1,6 +1,7 @@
+import uuid
 from datetime import datetime
 from typing import Optional, List, TYPE_CHECKING
-from sqlalchemy import BigInteger, String, Text, ForeignKey, DateTime
+from sqlalchemy import BigInteger, String, Text, ForeignKey, DateTime, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -24,9 +25,9 @@ class Ticket(Base):
         autoincrement=True
     )
 
-    customer_id: Mapped[int] = mapped_column(
-        BigInteger,
-        ForeignKey("users.user_id"),
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.user_id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
@@ -62,9 +63,9 @@ class Ticket(Base):
         index=True
     )
 
-    assigned_to: Mapped[Optional[int]] = mapped_column(
-        BigInteger,
-        ForeignKey("users.user_id"),
+    assigned_to: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid,
+        ForeignKey("users.user_id", ondelete="SET NULL"),
         nullable=True,
         index=True
     )

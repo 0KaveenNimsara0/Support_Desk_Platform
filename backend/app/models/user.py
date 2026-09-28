@@ -1,6 +1,7 @@
+import uuid
 from datetime import datetime
 from typing import Optional, List, TYPE_CHECKING
-from sqlalchemy import BigInteger, String, Text, Boolean, ForeignKey, DateTime
+from sqlalchemy import BigInteger, String, Text, Boolean, ForeignKey, DateTime, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -16,10 +17,10 @@ if TYPE_CHECKING:
 class User(Base):
     __tablename__ = "users"
 
-    user_id: Mapped[int] = mapped_column(
-        BigInteger,
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
         primary_key=True,
-        autoincrement=True
+        default=uuid.uuid4,
     )
 
     name: Mapped[str] = mapped_column(

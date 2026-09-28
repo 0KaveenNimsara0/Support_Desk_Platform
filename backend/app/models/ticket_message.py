@@ -1,6 +1,7 @@
+import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
-from sqlalchemy import BigInteger, Text, ForeignKey, DateTime
+from sqlalchemy import BigInteger, Text, ForeignKey, DateTime, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -27,9 +28,9 @@ class TicketMessage(Base):
         index=True
     )
 
-    sender_id: Mapped[int] = mapped_column(
-        BigInteger,
-        ForeignKey("users.user_id"),
+    sender_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.user_id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )

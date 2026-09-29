@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  LifeBuoy,
   Sparkles,
   ArrowRight,
-  Shield,
   BookOpen,
   MessageSquare,
   Bot,
@@ -12,6 +10,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../../hooks';
+import { Logo } from '../../components/common';
 
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
@@ -67,13 +66,8 @@ export const LandingPage: React.FC = () => {
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-slate-900 flex items-center justify-center text-white shadow-sm">
-              <LifeBuoy className="w-5 h-5 text-emerald-400" />
-            </div>
-            <span className="text-base font-black tracking-wider text-slate-900 uppercase">
-              SupportDesk
-            </span>
+          <Link to="/" className="hover:opacity-90 transition-opacity">
+            <Logo size="md" />
           </Link>
 
           {/* Nav Links */}
@@ -129,11 +123,7 @@ export const LandingPage: React.FC = () => {
         <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-emerald-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Eyebrow badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100/80 border border-slate-200/60 text-slate-700 text-xs font-bold mb-6 shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Next-Gen Support — Powered by Groq Qwen AI</span>
-          </div>
+          
 
           {/* Main Headline */}
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.1] mb-6">
@@ -190,9 +180,6 @@ export const LandingPage: React.FC = () => {
       <section id="ai-demo" className="py-16 sm:py-24 bg-[#fafbfa] border-y border-slate-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
-            <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3.5 py-1 rounded-full uppercase tracking-wider">
-              Interactive Preview
-            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-3">
               Watch the AI Copilot Analyze & Draft Replies
             </h2>
@@ -294,12 +281,9 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 4. THREE PILLARS (DASHBOARD'S PASTEL CARD STYLE) */}
-      <section id="features" className="py-20 sm:py-28 bg-white">
+      <section id="knowledge-base" className="py-20 sm:py-28 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest">
-              Core Capabilities
-            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-2">
               Everything Needed for Modern Support Operations
             </h2>
@@ -401,9 +385,6 @@ export const LandingPage: React.FC = () => {
       <section id="workflow" className="py-20 sm:py-28 bg-[#fafbfa] border-t border-slate-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest">
-              End-To-End Experience
-            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-2">
               Built for Every Role in Your Organization
             </h2>
@@ -457,10 +438,6 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-slate-900 rounded-[36px] p-8 sm:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl">
             <div className="space-y-3 max-w-xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 text-emerald-400 text-xs font-bold">
-                <Shield className="w-3.5 h-3.5" />
-                <span>Enterprise Security Ready</span>
-              </div>
               <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 HttpOnly JWT, RBAC & PostgreSQL Architecture
               </h3>
@@ -482,10 +459,8 @@ export const LandingPage: React.FC = () => {
       {/* 7. FOOTER */}
       <footer className="py-12 border-t border-slate-100 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-slate-400">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-xl bg-slate-900 flex items-center justify-center text-white">
-              <LifeBuoy className="w-3.5 h-3.5 text-emerald-400" />
-            </div>
+          <div className="flex items-center gap-3">
+            <Logo size="sm" showText={false} />
             <span className="font-bold text-slate-800">SupportDesk Platform</span>
             <span>&copy; {new Date().getFullYear()} All rights reserved.</span>
           </div>

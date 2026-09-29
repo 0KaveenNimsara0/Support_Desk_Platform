@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Eye, EyeOff, LifeBuoy } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth, useToast } from '../../hooks';
+import { Logo } from '../../components/common';
 import loginIllustration from '../../assets/login.svg';
 
 export const RegisterPage: React.FC = () => {
@@ -73,14 +74,9 @@ export const RegisterPage: React.FC = () => {
         {/* Mobile View: Arch with Illustration on Top */}
         <div className="md:hidden flex flex-col items-center justify-center w-full pt-2">
           {/* Brand mark */}
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm">
-              <LifeBuoy className="w-4 h-4 text-emerald-400" />
-            </div>
-            <span className="text-sm font-black tracking-wider text-slate-900 uppercase">
-              SupportDesk
-            </span>
-          </div>
+          <Link to="/" className="mb-3 block hover:opacity-90">
+            <Logo size="sm" />
+          </Link>
           <div className="relative w-52 h-44 bg-gradient-to-b from-[#e8f5ed] to-[#d5ecde] rounded-t-full rounded-b-2xl flex items-end justify-center p-3 overflow-hidden">
             <img
               src={loginIllustration}
@@ -93,14 +89,9 @@ export const RegisterPage: React.FC = () => {
         {/* Left Section: Registration Form */}
         <div className="w-full md:w-1/2 max-w-lg flex flex-col justify-center">
           {/* Brand header on desktop */}
-          <div className="hidden md:flex items-center gap-2.5 mb-4">
-            <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm">
-              <LifeBuoy className="w-5 h-5 text-emerald-400" />
-            </div>
-            <span className="text-sm font-black tracking-wider text-slate-900 uppercase">
-              SupportDesk
-            </span>
-          </div>
+          <Link to="/" className="hidden md:inline-flex mb-4 hover:opacity-90">
+            <Logo size="md" />
+          </Link>
 
           <div className="mb-4 sm:mb-5 text-center md:text-left">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">

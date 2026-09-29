@@ -1,22 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import type { ArticleCreatePayload, ArticleUpdatePayload, KnowledgeArticle } from '../../types';
 import { useLookup } from '../../hooks';
-import { Button, Input, Modal, Textarea } from '../common';
+import { Input, Modal, Textarea } from '../common';
 
 interface ArticleModalProps {
   isOpen: boolean;
   onClose: () => void;
   article?: KnowledgeArticle | null;
   onSubmit: (data: ArticleCreatePayload | ArticleUpdatePayload) => Promise<void>;
+  mode?: 'create' | 'edit';
+  initialData?: KnowledgeArticle | null;
 }
 
 export const ArticleModal: React.FC<ArticleModalProps> = ({
   isOpen,
   onClose,
   article,
+  initialData,
   onSubmit,
 }) => {
   const { tags } = useLookup();
+  const currentArticle = article || initialData;
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -24,15 +28,14 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ title?: string; content?: string }>({});
 
-  const isEditing = Boolean(article);
+  const isEditing = Boolean(currentArticle);
 
   useEffect(() => {
-    if (article) {
-      setTitle(article.title);
-      setContent(article.content);
-      // Map string tags to IDs
+    if (currentArticle) {
+      setTitle(currentArticle.title);
+      setContent(currentArticle.content);
       const matchingTagIds = tags
-        .filter((t) => article.tags?.includes(t.tag_name))
+        .filter((t) => currentArticle.tags?.includes(t.tag_name))
         .map((t) => t.tag_id);
       setSelectedTagIds(matchingTagIds);
     } else {
@@ -41,7 +44,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
       setSelectedTagIds([]);
     }
     setErrors({});
-  }, [article, tags, isOpen]);
+  }, [currentArticle, tags, isOpen]);
 
   const toggleTag = (tagId: number) => {
     setSelectedTagIds((prev) =>
@@ -86,7 +89,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
       description="Articles help customers resolve common issues and power the AI draft assistant."
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <Input
           label="Article Title"
           placeholder="e.g. How to Reset Your Account Password"
@@ -102,7 +105,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
         <Textarea
           label="Article Content"
           placeholder="Detailed explanation, instructions or documentation..."
-          rows={7}
+          rows={6}
           value={content}
           onChange={(e) => {
             setContent(e.target.value);
@@ -112,8 +115,9 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
           required
         />
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 tracking-wide mb-1.5">
+        {/* Tag selection pills */}
+        <div className="space-y-2">
+          <label className="block text-xs font-bold text-slate-700 tracking-wide">
             Select Tags
           </label>
           <div className="flex flex-wrap gap-2">
@@ -124,10 +128,10 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                   key={tag.tag_id}
                   type="button"
                   onClick={() => toggleTag(tag.tag_id)}
-                  className={`text-xs px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
+                  className={`text-xs px-3.5 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-blue-600 text-white border-blue-600 font-semibold shadow-2xs'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                   }`}
                 >
                   #{tag.tag_name}
@@ -137,13 +141,27 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
           </div>
         </div>
 
-        <div className="pt-4 flex items-center justify-end gap-2 border-t border-slate-100">
-          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
+        {/* Footer actions */}
+        <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="px-5 py-2.5 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition-all cursor-pointer"
+          >
             Cancel
-          </Button>
-          <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting}>
-            {isEditing ? 'Save Changes' : 'Publish Article'}
-          </Button>
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="px-6 py-2.5 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-bold tracking-wide shadow-sm hover:shadow transition-all duration-200 cursor-pointer disabled:opacity-50"
+          >
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+              ? 'Save Changes'
+              : 'Publish Article'}
+          </button>
         </div>
       </form>
     </Modal>

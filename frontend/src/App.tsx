@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ToastProvider, AuthProvider, LookupProvider } from './context';
 import { ProtectedRoute, AppLayout } from './components/layout';
 import {
@@ -10,6 +10,7 @@ import {
   CreateTicketPage,
   ArticleListPage,
   ArticleDetailPage,
+  LandingPage,
   NotFoundPage,
 } from './pages';
 
@@ -20,33 +21,32 @@ function App() {
         <LookupProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Auth Routes */}
+              {/* Public Routes */}
+              <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
 
               {/* Protected App Shell */}
               <Route
-                path="/"
                 element={
                   <ProtectedRoute>
                     <AppLayout />
                   </ProtectedRoute>
                 }
               >
-                <Route index element={<Navigate to="/dashboard" replace />} />
-                <Route path="dashboard" element={<DashboardPage />} />
-                <Route path="tickets" element={<TicketListPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/tickets" element={<TicketListPage />} />
                 <Route
-                  path="tickets/new"
+                  path="/tickets/new"
                   element={
                     <ProtectedRoute allowedRoles={['Customer']}>
                       <CreateTicketPage />
                     </ProtectedRoute>
                   }
                 />
-                <Route path="tickets/:id" element={<TicketDetailPage />} />
-                <Route path="articles" element={<ArticleListPage />} />
-                <Route path="articles/:id" element={<ArticleDetailPage />} />
+                <Route path="/tickets/:id" element={<TicketDetailPage />} />
+                <Route path="/articles" element={<ArticleListPage />} />
+                <Route path="/articles/:id" element={<ArticleDetailPage />} />
               </Route>
 
               {/* 404 Route */}

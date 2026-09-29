@@ -20,7 +20,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full space-y-1.5 text-left">
         {label && (
-          <label htmlFor={selectId} className="block text-xs font-semibold text-slate-700 tracking-wide">
+          <label htmlFor={selectId} className="block text-xs font-bold text-slate-700 tracking-wide">
             {label}
             {props.required && <span className="text-rose-500 ml-1">*</span>}
           </label>
@@ -28,10 +28,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         <select
           id={selectId}
           ref={ref}
-          className={`w-full rounded-lg border text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed px-3 py-2 bg-white ${
+          className={`w-full rounded-2xl border text-xs sm:text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/10 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed px-4 py-3 cursor-pointer ${
             error
-              ? 'border-rose-300 text-rose-900 focus:border-rose-500 focus:ring-rose-500/20'
-              : 'border-slate-300 text-slate-900 focus:border-blue-600'
+              ? 'border-rose-300 text-rose-900 focus:border-rose-500 bg-rose-50/30'
+              : 'border-slate-200 text-slate-900 focus:border-slate-900 bg-slate-50/70 hover:bg-slate-50 focus:bg-white'
           } ${className}`}
           {...props}
         >
@@ -46,8 +46,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
-        {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
-        {helperText && !error && <p className="text-xs text-slate-500">{helperText}</p>}
+        {error && <p className="text-xs text-rose-600 font-medium pl-1">{error}</p>}
+        {helperText && !error && <p className="text-xs text-slate-400 pl-1">{helperText}</p>}
       </div>
     );
   }

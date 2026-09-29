@@ -89,7 +89,7 @@ export const AIDraftReplyModal: React.FC<AIDraftReplyModalProps> = ({
               disabled={!draft.trim()}
               icon={<ArrowRight className="w-3.5 h-3.5" />}
               iconPosition="right"
-              className="bg-indigo-600 hover:bg-indigo-700"
+              className="bg-slate-900 hover:bg-black text-white"
             >
               Insert into Message
             </Button>
@@ -99,7 +99,7 @@ export const AIDraftReplyModal: React.FC<AIDraftReplyModalProps> = ({
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 font-medium">
             Review and edit the draft below before sending it to the customer.
           </p>
           <Button
@@ -108,7 +108,7 @@ export const AIDraftReplyModal: React.FC<AIDraftReplyModalProps> = ({
             onClick={handleGenerate}
             isLoading={isLoading}
             icon={<Sparkles className="w-3.5 h-3.5" />}
-            className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
           >
             {draft ? 'Regenerate Draft' : 'Generate Draft'}
           </Button>

@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Ticket as TicketIcon, PlusCircle, RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw, Inbox } from 'lucide-react';
 import { ticketApi } from '../../api';
 import type { Ticket, TicketFilterParams } from '../../types';
 import { useAuth, useToast, useDebounce } from '../../hooks';
-import { Button, Spinner, EmptyState } from '../../components/common';
+import { Spinner } from '../../components/common';
 import { TicketCard, TicketFilters } from '../../components/tickets';
 
 export const TicketListPage: React.FC = () => {
@@ -58,47 +58,46 @@ export const TicketListPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Top Header */}
+    <div className="space-y-6">
+      {/* 1. Header Row matching Dashboard Style */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <TicketIcon className="w-5 h-5 text-blue-600" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] tracking-tight">
             {isStaff ? 'All Support Tickets' : 'My Support Tickets'}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
             {isStaff
-              ? `Displaying ${tickets.length} of ${total} tickets in queue`
+              ? `Monitoring ${tickets.length} of ${total} tickets in the queue`
               : `You have submitted ${total} support ticket${total === 1 ? '' : 's'}`}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
+        {/* Top Right Action Controls */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
             onClick={fetchTickets}
-            isLoading={isLoading}
-            icon={<RefreshCw className="w-3.5 h-3.5" />}
+            disabled={isLoading}
+            className="w-10 h-10 rounded-full border border-slate-200/90 flex items-center justify-center text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+            title="Refresh ticket queue"
+            aria-label="Refresh ticket queue"
           >
-            Refresh
-          </Button>
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
 
           {isCustomer && (
-            <Link to="/tickets/new">
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<PlusCircle className="w-4 h-4" />}
-              >
-                Create Ticket
-              </Button>
+            <Link
+              to="/tickets/new"
+              className="inline-flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-full font-bold text-xs tracking-wide shadow-sm hover:shadow transition-all duration-200 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Ticket</span>
             </Link>
           )}
         </div>
       </div>
 
-      {/* Filter Bar */}
+      {/* 2. Modern Filter Toolbar */}
       <TicketFilters
         search={search}
         onSearchChange={setSearch}
@@ -111,36 +110,44 @@ export const TicketListPage: React.FC = () => {
         onReset={handleResetFilters}
       />
 
-      {/* Ticket List / States */}
+      {/* 3. Ticket List / States */}
       {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-3">
-          <Spinner size="lg" className="text-blue-600" />
-          <p className="text-xs text-slate-500 font-medium">Fetching support tickets...</p>
+        <div className="py-24 flex flex-col items-center justify-center gap-3">
+          <Spinner size="lg" className="text-slate-900" />
+          <p className="text-xs text-slate-400 font-medium">Fetching support tickets...</p>
         </div>
       ) : tickets.length === 0 ? (
-        <EmptyState
-          title="No tickets found"
-          description={
-            search || statusId || priorityId || categoryId
-              ? 'No tickets match the selected filter criteria. Try clearing some filters.'
+        <div className="py-16 px-6 bg-slate-50/60 rounded-3xl border border-slate-100 flex flex-col items-center justify-center text-center max-w-lg mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-white shadow-xs border border-slate-100 flex items-center justify-center text-slate-400 mb-4">
+            <Inbox className="w-6 h-6 stroke-[1.5]" />
+          </div>
+          <h3 className="text-base font-bold text-slate-900 mb-1">No tickets found</h3>
+          <p className="text-xs text-slate-500 max-w-sm mb-6 leading-relaxed">
+            {search || statusId || priorityId || categoryId
+              ? 'No tickets match the selected filters. Try clearing your search query or adjusting the filters.'
               : isCustomer
-              ? 'You have not submitted any support tickets yet.'
-              : 'There are currently no tickets registered in the platform.'
-          }
-          action={
-            isCustomer && !search && !statusId && !priorityId && !categoryId ? (
-              <Link to="/tickets/new">
-                <Button variant="primary" size="sm" icon={<PlusCircle className="w-4 h-4" />}>
-                  Create Support Ticket
-                </Button>
-              </Link>
-            ) : (search || statusId || priorityId || categoryId) ? (
-              <Button variant="secondary" size="sm" onClick={handleResetFilters}>
-                Clear Filters
-              </Button>
-            ) : undefined
-          }
-        />
+              ? 'You currently have no open support tickets. Need assistance with an issue?'
+              : 'There are currently no tickets registered in the platform.'}
+          </p>
+
+          {search || statusId || priorityId || categoryId ? (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="px-5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs cursor-pointer"
+            >
+              Reset Filters
+            </button>
+          ) : isCustomer ? (
+            <Link
+              to="/tickets/new"
+              className="inline-flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-full font-bold text-xs tracking-wide shadow-sm hover:shadow transition-all cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create First Ticket</span>
+            </Link>
+          ) : null}
+        </div>
       ) : (
         <div className="space-y-3">
           {tickets.map((ticket) => (

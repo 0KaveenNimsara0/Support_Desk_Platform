@@ -9,6 +9,7 @@ interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | string;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -18,7 +19,8 @@ export const Modal: React.FC<ModalProps> = ({
   description,
   children,
   footer,
-  maxWidth = 'md',
+  maxWidth,
+  size,
 }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -40,7 +42,8 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
-  const maxWidthClasses = {
+  const effectiveSize = (size || maxWidth || 'md') as string;
+  const maxWidthClasses: Record<string, string> = {
     sm: 'max-w-sm',
     md: 'max-w-md',
     lg: 'max-w-lg',
@@ -53,7 +56,7 @@ export const Modal: React.FC<ModalProps> = ({
       <div className="min-h-screen px-4 text-center flex items-center justify-center p-0">
         {/* Backdrop */}
         <div
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -63,31 +66,37 @@ export const Modal: React.FC<ModalProps> = ({
           &#8203;
         </span>
 
-        {/* Modal Dialog */}
+        {/* Modal Dialog Card */}
         <div
-          className={`inline-block w-full ${maxWidthClasses[maxWidth]} my-8 text-left align-middle bg-white rounded-2xl shadow-2xl border border-slate-200 transform transition-all relative z-10 overflow-hidden`}
+          className={`inline-block w-full ${maxWidthClasses[effectiveSize] || 'max-w-lg'} my-8 text-left align-middle bg-white rounded-[32px] shadow-2xl border border-slate-100 transform transition-all relative z-10 overflow-hidden`}
         >
           {/* Header */}
-          <div className="px-6 py-4.5 border-b border-slate-100 flex items-start justify-between gap-4">
+          <div className="px-6 sm:px-8 pt-7 pb-4 flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-base font-semibold text-slate-900 leading-6">{title}</h3>
-              {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+              <h3 className="text-lg sm:text-xl font-extrabold text-[#0f172a] tracking-tight">
+                {title}
+              </h3>
+              {description && (
+                <p className="text-xs text-slate-400 font-medium mt-1 leading-relaxed">
+                  {description}
+                </p>
+              )}
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors focus:outline-none"
+              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
               aria-label="Close dialog"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Body */}
-          <div className="px-6 py-5 max-h-[75vh] overflow-y-auto">{children}</div>
+          <div className="px-6 sm:px-8 py-3 max-h-[75vh] overflow-y-auto">{children}</div>
 
           {/* Footer */}
           {footer && (
-            <div className="px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-3">
+            <div className="px-6 sm:px-8 py-5 border-t border-slate-100 flex items-center justify-end gap-3">
               {footer}
             </div>
           )}

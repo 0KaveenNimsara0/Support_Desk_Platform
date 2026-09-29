@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import type { LoginCredentials, RegisterCredentials, User } from '../types';
+import type { LoginCredentials, RegisterCredentials, User, ProfileUpdatePayload } from '../types';
 
 export const authApi = {
   login: async (credentials: LoginCredentials): Promise<User> => {
@@ -25,6 +25,13 @@ export const authApi = {
   getMe: async (): Promise<User> => {
     return apiClient<User>('/api/auth/me', {
       method: 'GET',
+    });
+  },
+
+  updateProfile: async (data: ProfileUpdatePayload): Promise<User> => {
+    return apiClient<User>('/api/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
     });
   },
 };

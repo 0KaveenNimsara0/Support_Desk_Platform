@@ -47,3 +47,13 @@ def get_all(db: Session, skip: int = 0, limit: int = 100) -> list[User]:
     """Get a list of users with pagination."""
     stmt = select(User).offset(skip).limit(limit)
     return list(db.scalars(stmt).all())
+
+
+def update(db: Session, user: User, updates: dict) -> User:
+    """Update fields on a user model instance and commit."""
+    for field, value in updates.items():
+        if hasattr(user, field):
+            setattr(user, field, value)
+    db.commit()
+    db.refresh(user)
+    return user

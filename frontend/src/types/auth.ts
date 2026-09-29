@@ -6,6 +6,7 @@ export interface User {
   email: string;
   role_name: UserRole;
   is_active: boolean;
+  avatar_url?: string | null;
   created_at: string;
 }
 
@@ -21,3 +22,10 @@ export interface RegisterCredentials {
 }
 
 export interface AuthResponse extends User {}
+
+export interface ProfileUpdatePayload {
+  name?: string;
+  avatar_url?: string | null;
+  current_password?: string;
+  new_password?: string;
+}

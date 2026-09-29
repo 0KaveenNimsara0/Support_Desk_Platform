@@ -9,8 +9,8 @@ from app.db.session import get_db
 from app.core.security import create_access_token
 from app.core.config import settings
 from app.core.deps import get_current_user
-from app.services.auth_service import register, login
-from app.schemas.user_schema import UserRegister, UserLogin, UserOut
+from app.services.auth_service import register, login, update_profile
+from app.schemas.user_schema import UserRegister, UserLogin, UserOut, ProfileUpdate
 from app.models.user import User
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -65,6 +65,26 @@ def get_me(current_user: User = Depends(get_current_user)):
     return _build_user_response(current_user)
 
 
+@router.patch("/profile", response_model=UserOut)
+def update_user_profile(
+    profile_in: ProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Update current authenticated user's profile information (name or password).
+    """
+    updated_user = update_profile(
+        db,
+        user=current_user,
+        name=profile_in.name,
+        avatar_url=profile_in.avatar_url,
+        current_password=profile_in.current_password,
+        new_password=profile_in.new_password,
+    )
+    return _build_user_response(updated_user)
+
+
 def _build_user_response(user: User) -> dict:
     """
     Helper to construct a UserOut dictionary from a User ORM model,
@@ -76,5 +96,6 @@ def _build_user_response(user: User) -> dict:
         "email": user.email,
         "role_name": user.role.role_name,
         "is_active": user.is_active,
+        "avatar_url": user.avatar_url,
         "created_at": user.created_at,
     }

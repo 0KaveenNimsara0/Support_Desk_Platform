@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useEffect, useState } from 'react';
 import { authApi } from '../api';
-import type { LoginCredentials, RegisterCredentials, User, UserRole } from '../types';
+import type { LoginCredentials, RegisterCredentials, User, UserRole, ProfileUpdatePayload } from '../types';
 
 export interface AuthContextType {
   user: User | null;
@@ -8,6 +8,7 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<User>;
   register: (data: RegisterCredentials) => Promise<User>;
+  updateProfile: (data: ProfileUpdatePayload) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
   hasRole: (roles: UserRole | UserRole[]) => boolean;
@@ -67,6 +68,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateProfile = async (data: ProfileUpdatePayload): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const updatedUser = await authApi.updateProfile(data);
+      setUser(updatedUser);
+      return updatedUser;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async (): Promise<void> => {
     try {
       await authApi.logout();
@@ -96,6 +108,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         login,
         register,
+        updateProfile,
         logout,
         refreshUser,
         hasRole,

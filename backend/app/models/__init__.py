@@ -9,6 +9,7 @@ from app.models.ticket_message import TicketMessage
 from app.models.knowledge_article import KnowledgeArticle
 from app.models.tag import Tag, knowledge_article_tags
 from app.models.ai_insight import AIInsight
+from app.models.help_faq import HelpFaq
 
 __all__ = [
     "Role",
@@ -23,4 +24,5 @@ __all__ = [
     "Tag",
     "knowledge_article_tags",
     "AIInsight",
+    "HelpFaq",
 ]

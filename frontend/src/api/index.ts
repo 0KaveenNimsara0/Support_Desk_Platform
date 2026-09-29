@@ -4,3 +4,4 @@ export * from './lookupApi';
 export * from './ticketApi';
 export * from './articleApi';
 export * from './aiApi';
+export * from './helpApi';

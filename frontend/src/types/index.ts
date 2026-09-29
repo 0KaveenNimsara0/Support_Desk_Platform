@@ -3,3 +3,4 @@ export * from './lookup';
 export * from './ticket';
 export * from './article';
 export * from './ai';
+export * from './help';

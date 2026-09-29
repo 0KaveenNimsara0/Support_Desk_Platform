@@ -69,3 +69,51 @@ def login(db: Session, email: str, password: str) -> User:
         )
 
     return user
+
+
+def update_profile(
+    db: Session,
+    user: User,
+    name: str | None = None,
+    avatar_url: str | None = None,
+    current_password: str | None = None,
+    new_password: str | None = None,
+) -> User:
+    """
+    Update profile details for the authenticated user.
+    If updating password, validates the current password first.
+    """
+    updates = {}
+    if name is not None:
+        cleaned_name = name.strip()
+        if len(cleaned_name) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Name must be at least 2 characters",
+            )
+        updates["name"] = cleaned_name
+
+    if avatar_url is not None:
+        updates["avatar_url"] = avatar_url
+
+    if new_password:
+        if not current_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is required to set a new password",
+            )
+        if not verify_password(current_password, user.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is incorrect",
+            )
+        if len(new_password) < 8:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="New password must be at least 8 characters long",
+            )
+        updates["password_hash"] = get_password_hash(new_password)
+
+    if updates:
+        return user_repo.update(db, user, updates)
+    return user

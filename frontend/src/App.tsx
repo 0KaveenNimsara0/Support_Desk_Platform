@@ -11,6 +11,8 @@ import {
   ArticleListPage,
   ArticleDetailPage,
   LandingPage,
+  ProfilePage,
+  HelpPage,
   NotFoundPage,
 } from './pages';
 
@@ -47,6 +49,8 @@ function App() {
                 <Route path="/tickets/:id" element={<TicketDetailPage />} />
                 <Route path="/articles" element={<ArticleListPage />} />
                 <Route path="/articles/:id" element={<ArticleDetailPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/help" element={<HelpPage />} />
               </Route>
 
               {/* 404 Route */}

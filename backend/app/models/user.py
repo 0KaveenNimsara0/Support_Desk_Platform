@@ -40,6 +40,11 @@ class User(Base):
         nullable=False
     )
 
+    avatar_url: Mapped[Optional[str]] = mapped_column(
+        Text,
+        nullable=True
+    )
+
     role_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("roles.role_id"),

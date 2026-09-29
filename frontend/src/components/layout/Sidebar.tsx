@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Ticket,
@@ -22,7 +22,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { user, logout, isCustomer, isStaff, isAdmin } = useAuth();
+  const { user, logout, isCustomer, isStaff } = useAuth();
   const { success, error, info } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,13 +38,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     } catch {
       error('Failed to log out.');
     }
-  };
-
-  const handleHelp = () => {
-    info(
-      'Need help? Browse our Knowledge Base articles or submit a new support ticket.',
-      'Help & Support'
-    );
   };
 
   const handleAICopilot = () => {
@@ -128,21 +121,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <div className="flex items-center justify-between">
               {isCollapsed ? (
                 /* Collapsed User Avatar */
-                <div
-                  className="w-11 h-11 mx-auto rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm shadow-xs cursor-pointer"
-                  title={`${user?.name} (${user?.role_name})`}
+                <Link
+                  to="/profile"
+                  className="w-11 h-11 mx-auto rounded-2xl bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-sm shadow-xs cursor-pointer transition-all hover:scale-105 overflow-hidden"
+                  title={`${user?.name} (${user?.role_name}) - View Profile`}
                 >
-                  {user?.name ? (
+                  {user?.avatar_url ? (
+                    <img
+                      src={user.avatar_url}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : user?.name ? (
                     user.name.charAt(0).toUpperCase()
                   ) : (
                     <User className="w-5 h-5 text-white" />
                   )}
-                </div>
+                </Link>
               ) : (
                 /* Expanded User Info */
-                <div className="flex items-center gap-3 min-w-0 pr-2">
-                  <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
-                    {user?.name ? (
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-3 min-w-0 pr-2 group hover:opacity-80 transition-opacity cursor-pointer"
+                  title="Manage Account Profile"
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-slate-900 group-hover:bg-slate-800 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs transition-colors overflow-hidden">
+                    {user?.avatar_url ? (
+                      <img
+                        src={user.avatar_url}
+                        alt={user.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : user?.name ? (
                       user.name.charAt(0).toUpperCase()
                     ) : (
                       <User className="w-5 h-5 text-white" />
@@ -152,11 +162,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-tight truncate">
                       {user?.role_name || 'Customer'}
                     </span>
-                    <span className="text-sm font-bold text-slate-900 truncate leading-snug">
+                    <span className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate leading-snug">
                       {user?.name || 'Support User'}
                     </span>
                   </div>
-                </div>
+                </Link>
               )}
 
               {/* Mobile Close Button */}
@@ -283,38 +293,36 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <div className="relative group flex justify-center py-0.5">
                 <button
                   type="button"
-                  onClick={() =>
-                    info(
-                      isAdmin
-                        ? 'Admin settings: System lookups & categories can be configured via API.'
-                        : 'User profile & preferences are synced automatically.',
-                      'System Settings'
-                    )
-                  }
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-500 hover:bg-slate-200/60 hover:text-slate-900 transition-all cursor-pointer"
+                  onClick={() => navigate('/profile')}
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all cursor-pointer ${
+                    location.pathname === '/profile'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-500 hover:bg-slate-200/60 hover:text-slate-900'
+                  }`}
                 >
                   <Settings className="w-4 h-4" />
                 </button>
                 <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-200 z-50 shadow-lg top-1/2 -translate-y-1/2">
-                  Settings
+                  Profile & Settings
                   <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
                 </div>
               </div>
             ) : (
               <button
                 type="button"
-                onClick={() =>
-                  info(
-                    isAdmin
-                      ? 'Admin settings: System lookups & categories can be configured via API.'
-                      : 'User profile & preferences are synced automatically.',
-                    'System Settings'
-                  )
-                }
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 transition-colors cursor-pointer"
+                onClick={() => navigate('/profile')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-colors cursor-pointer ${
+                  location.pathname === '/profile'
+                    ? 'bg-slate-900 text-white font-bold shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
+                }`}
               >
-                <Settings className="w-4 h-4 shrink-0 text-slate-400" />
-                <span>Settings</span>
+                <Settings
+                  className={`w-4 h-4 shrink-0 ${
+                    location.pathname === '/profile' ? 'text-white' : 'text-slate-400'
+                  }`}
+                />
+                <span>Profile & Settings</span>
               </button>
             )}
           </div>
@@ -327,24 +335,36 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <div className="relative group flex justify-center py-0.5">
               <button
                 type="button"
-                onClick={handleHelp}
-                className="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-500 hover:bg-slate-200/60 hover:text-slate-900 transition-all cursor-pointer"
+                onClick={() => navigate('/help')}
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all cursor-pointer ${
+                  location.pathname === '/help'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-500 hover:bg-slate-200/60 hover:text-slate-900'
+                }`}
               >
                 <HelpCircle className="w-4 h-4" />
               </button>
               <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-200 z-50 shadow-lg top-1/2 -translate-y-1/2">
-                Help
+                Help Center
                 <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
               </div>
             </div>
           ) : (
             <button
               type="button"
-              onClick={handleHelp}
-              className="w-full flex items-center gap-3 px-3.5 py-2 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 transition-colors cursor-pointer"
+              onClick={() => navigate('/help')}
+              className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-2xl text-xs font-semibold transition-colors cursor-pointer ${
+                location.pathname === '/help'
+                  ? 'bg-slate-900 text-white font-bold shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
+              }`}
             >
-              <HelpCircle className="w-4 h-4 shrink-0 text-slate-400" />
-              <span>Help</span>
+              <HelpCircle
+                className={`w-4 h-4 shrink-0 ${
+                  location.pathname === '/help' ? 'text-white' : 'text-slate-400'
+                }`}
+              />
+              <span>Help Center</span>
             </button>
           )}
 

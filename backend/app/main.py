@@ -6,7 +6,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.routes import auth_router, ticket_router, article_router, ai_router, lookup_router
+from app.routes import (
+    auth_router,
+    ticket_router,
+    article_router,
+    ai_router,
+    lookup_router,
+    help_router,
+)
 
 # Initialize FastAPI application
 app = FastAPI(
@@ -31,6 +38,7 @@ app.include_router(ticket_router)    # /api/tickets/*
 app.include_router(article_router)   # /api/articles/*
 app.include_router(ai_router)        # /api/tickets/{id}/ai/*
 app.include_router(lookup_router)    # /api/lookup/*
+app.include_router(help_router)      # /api/help/*
 
 
 @app.get("/api/health")

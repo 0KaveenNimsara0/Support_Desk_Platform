@@ -7,4 +7,6 @@ export * from './tickets/CreateTicketPage';
 export * from './articles/ArticleListPage';
 export * from './articles/ArticleDetailPage';
 export * from './landing/LandingPage';
+export * from './profile/ProfilePage';
+export * from './help/HelpPage';
 export * from './NotFoundPage';

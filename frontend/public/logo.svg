@@ -1,0 +1,28 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="20" fill="#0f172a" />
+  <defs>
+    <linearGradient id="svgLogoGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stopColor="#38bdf8" />
+      <stop offset="0.5" stopColor="#6366f1" />
+      <stop offset="1" stopColor="#10b981" />
+    </linearGradient>
+    <linearGradient id="svgSparkGrad" x1="32" y1="16" x2="48" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stopColor="#ffffff" />
+      <stop offset="1" stopColor="#38bdf8" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M16 24C16 19.5817 19.5817 16 24 16H40C44.4183 16 48 19.5817 48 24V36C48 40.4183 44.4183 44 40 44H30L20 51V44C17.7909 44 16 42.2091 16 40V24Z"
+    stroke="url(#svgLogoGrad)"
+    stroke-width="4.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="32" cy="30" r="5" fill="url(#svgSparkGrad)" />
+  <path
+    d="M32 22V25M32 35V38M24 30H27M37 30H40"
+    stroke="#38bdf8"
+    stroke-width="3"
+    stroke-linecap="round"
+  />
+</svg>

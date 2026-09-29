@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     AI_API_KEY: str = ""
     AI_MODEL: str = ""
+    AI_BASE_URL: str = ""
     AI_TIMEOUT_SECONDS: int = 30
 
     # Environment file configuration

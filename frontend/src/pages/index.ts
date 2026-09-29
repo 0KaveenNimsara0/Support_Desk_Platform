@@ -9,4 +9,5 @@ export * from './articles/ArticleDetailPage';
 export * from './landing/LandingPage';
 export * from './profile/ProfilePage';
 export * from './help/HelpPage';
+export * from './ai/AICopilotPage';
 export * from './NotFoundPage';

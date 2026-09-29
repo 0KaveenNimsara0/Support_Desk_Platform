@@ -13,6 +13,7 @@ from app.routes import (
     ai_router,
     lookup_router,
     help_router,
+    copilot_router,
 )
 
 # Initialize FastAPI application
@@ -39,6 +40,7 @@ app.include_router(article_router)   # /api/articles/*
 app.include_router(ai_router)        # /api/tickets/{id}/ai/*
 app.include_router(lookup_router)    # /api/lookup/*
 app.include_router(help_router)      # /api/help/*
+app.include_router(copilot_router)   # /api/ai/*
 
 
 @app.get("/api/health")

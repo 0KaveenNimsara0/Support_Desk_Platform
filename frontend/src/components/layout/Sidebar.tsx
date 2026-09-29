@@ -23,7 +23,7 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const { user, logout, isCustomer, isStaff } = useAuth();
-  const { success, error, info } = useToast();
+  const { success, error } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -41,11 +41,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   };
 
   const handleAICopilot = () => {
-    navigate('/tickets');
-    info(
-      'AI Copilot is active on ticket details for automatic sentiment analysis and draft replies.',
-      'AI Copilot'
-    );
+    navigate('/copilot');
+    onClose();
   };
 
   // Nav links - Single direct links
@@ -255,7 +252,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 <button
                   type="button"
                   onClick={handleAICopilot}
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 transition-all cursor-pointer"
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all cursor-pointer ${
+                    location.pathname === '/copilot' || location.pathname === '/ai'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
+                  }`}
                 >
                   <Sparkles className="w-4 h-4" />
                 </button>
@@ -268,14 +269,30 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <button
                 type="button"
                 onClick={handleAICopilot}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-slate-700 hover:bg-slate-200/60 hover:text-slate-900 transition-colors cursor-pointer group"
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-colors cursor-pointer group ${
+                  location.pathname === '/copilot' || location.pathname === '/ai'
+                    ? 'bg-slate-900 text-white font-bold shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-200/60 hover:text-slate-900'
+                }`}
               >
                 <div className="flex items-center gap-3">
-                  <Sparkles className="w-4 h-4 shrink-0 text-slate-500 group-hover:text-slate-900 group-hover:rotate-12 transition-transform" />
+                  <Sparkles
+                    className={`w-4 h-4 shrink-0 transition-transform ${
+                      location.pathname === '/copilot' || location.pathname === '/ai'
+                        ? 'text-white'
+                        : 'text-slate-500 group-hover:text-slate-900 group-hover:rotate-12'
+                    }`}
+                  />
                   <span>AI Copilot</span>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
-                  Ready
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    location.pathname === '/copilot' || location.pathname === '/ai'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-200/80 text-slate-700'
+                  }`}
+                >
+                  AI
                 </span>
               </button>
             )}

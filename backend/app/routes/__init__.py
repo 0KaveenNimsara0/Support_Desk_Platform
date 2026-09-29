@@ -4,6 +4,7 @@ from .article_routes import router as article_router
 from .ai_routes import router as ai_router
 from .lookup_routes import router as lookup_router
 from .help_routes import router as help_router
+from .copilot_routes import router as copilot_router
 
 __all__ = [
     "auth_router",
@@ -12,4 +13,5 @@ __all__ = [
     "ai_router",
     "lookup_router",
     "help_router",
+    "copilot_router",
 ]

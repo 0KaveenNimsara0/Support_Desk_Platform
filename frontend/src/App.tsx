@@ -13,6 +13,7 @@ import {
   LandingPage,
   ProfilePage,
   HelpPage,
+  AICopilotPage,
   NotFoundPage,
 } from './pages';
 
@@ -51,6 +52,8 @@ function App() {
                 <Route path="/articles/:id" element={<ArticleDetailPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/help" element={<HelpPage />} />
+                <Route path="/copilot" element={<AICopilotPage />} />
+                <Route path="/ai" element={<AICopilotPage />} />
               </Route>
 
               {/* 404 Route */}

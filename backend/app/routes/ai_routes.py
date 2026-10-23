@@ -3,6 +3,7 @@ AI Routes - AI-assisted ticket analysis and draft reply endpoints.
 Accessible only to Support and Admin roles.
 AI suggestions are advisory and require human approval.
 """
+from app.schemas.mappers import to_analyze_dto, to_draft_reply_dto
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -26,7 +27,7 @@ def ai_analyze_ticket(
     category/priority suggestions, and sentiment analysis.
     """
     insight = analyze_ticket(db, ticket_id)
-    return _build_analyze_response(insight)
+    return to_analyze_dto(insight)
 
 
 @router.post("/{ticket_id}/ai/draft-reply", response_model=AIDraftReplyOut)
@@ -40,33 +41,4 @@ def ai_draft_reply(
     Staff members can review and edit before sending.
     """
     insight = draft_reply(db, ticket_id)
-    return {
-        "draft_reply": insight.draft_reply or "",
-        "model_name": insight.model_name,
-        "created_at": insight.created_at,
-    }
-
-
-def _build_analyze_response(insight) -> dict:
-    """
-    Build AIAnalyzeOut response dictionary from AIInsight model.
-    """
-    return {
-        "summary": insight.summary,
-        "suggested_category": (
-            insight.suggested_category.category_name
-            if insight.suggested_category
-            else None
-        ),
-        "suggested_priority": (
-            insight.suggested_priority.priority_name
-            if insight.suggested_priority
-            else None
-        ),
-        "sentiment": (
-            insight.sentiment.sentiment_name if insight.sentiment else None
-        ),
-        "suggestion_reason": insight.suggestion_reason,
-        "model_name": insight.model_name,
-        "created_at": insight.created_at,
-    }
+    return to_draft_reply_dto(insight)

@@ -15,3 +15,17 @@ __all__ = [
     "CategoryOut",
     "StatusOut", "PriorityOut", "RoleOut", "TagOut", "SentimentOut"
 ]
+
+
+# Pydantic schemas are the application's request and response DTOs.
+from .help_schema import HelpFaqCreate, HelpFaqUpdate, HelpFaqOut, HelpInfoOut
+from .ai_chat_schema import AIChatRequest, AIChatResponse, AIChatSessionOut, AIChatMessageOut
+from .article_schema import ArticleListOut
+from .common_schema import MessageResponse, HealthOut
+from .user_schema import ProfileUpdate
+
+__all__ += [
+    "HelpFaqCreate", "HelpFaqUpdate", "HelpFaqOut", "HelpInfoOut",
+    "AIChatRequest", "AIChatResponse", "AIChatSessionOut", "AIChatMessageOut",
+    "ArticleListOut", "MessageResponse", "HealthOut", "ProfileUpdate",
+]

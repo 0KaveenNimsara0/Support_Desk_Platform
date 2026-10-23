@@ -161,7 +161,6 @@ Return JSON with these fields:
         model_name=settings.AI_MODEL,
     )
 
-    db.refresh(insight)
     return insight
 
 
@@ -225,5 +224,4 @@ Return JSON with:
         model_name=settings.AI_MODEL,
     )
 
-    db.refresh(insight)
     return insight

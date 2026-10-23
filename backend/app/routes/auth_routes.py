@@ -2,6 +2,8 @@
 Auth Routes - Handle registration, login, logout, and current user info.
 All authentication endpoints are prefixed under /api/auth.
 """
+from app.schemas.common_schema import MessageResponse
+from app.schemas.mappers import to_user_dto
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
@@ -22,7 +24,7 @@ def register_user(user_in: UserRegister, db: Session = Depends(get_db)):
     Register a new user account with default role 'Customer'.
     """
     user = register(db, name=user_in.name, email=user_in.email, password=user_in.password)
-    return _build_user_response(user)
+    return to_user_dto(user)
 
 
 @router.post("/login", response_model=UserOut)
@@ -45,10 +47,10 @@ def login_user(user_in: UserLogin, response: Response, db: Session = Depends(get
         secure=settings.COOKIE_SECURE,
         path="/",
     )
-    return _build_user_response(user)
+    return to_user_dto(user)
 
 
-@router.post("/logout")
+@router.post("/logout", response_model=MessageResponse)
 def logout_user(response: Response):
     """
     Logout by clearing the auth session cookie.
@@ -62,7 +64,7 @@ def get_me(current_user: User = Depends(get_current_user)):
     """
     Return the profile of the currently authenticated user.
     """
-    return _build_user_response(current_user)
+    return to_user_dto(current_user)
 
 
 @router.patch("/profile", response_model=UserOut)
@@ -82,20 +84,4 @@ def update_user_profile(
         current_password=profile_in.current_password,
         new_password=profile_in.new_password,
     )
-    return _build_user_response(updated_user)
-
-
-def _build_user_response(user: User) -> dict:
-    """
-    Helper to construct a UserOut dictionary from a User ORM model,
-    resolving the role name from the relationship.
-    """
-    return {
-        "user_id": user.user_id,
-        "name": user.name,
-        "email": user.email,
-        "role_name": user.role.role_name,
-        "is_active": user.is_active,
-        "avatar_url": user.avatar_url,
-        "created_at": user.created_at,
-    }
+    return to_user_dto(updated_user)

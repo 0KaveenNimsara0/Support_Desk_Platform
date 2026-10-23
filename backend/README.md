@@ -309,3 +309,13 @@ During the required 6–8 minute recording, you must live-implement the `sentime
    - In `app/services/ai_service.py`, show how the prompt requests `"sentiment": Choose ONE from ["Positive", "Neutral", "Negative"]`, and how `sentiment_repo.get_by_name(db, sentiment_name)` validates it.
    - Demonstrate: If the AI returns an invalid value, `matched_sentiment` becomes `None` (safe fallback without crashing the app).
    - Show the passing test `test_ai_malformed_or_invalid_category_fallback` in `app/tests/test_ai.py`.
+
+
+## Backend layer responsibilities
+
+- `app/routes`: HTTP paths, dependency injection, role guards, cookies, and response DTO mapping.
+- `app/services`: business rules and orchestration, including Help/FAQ management and Copilot replies/history.
+- `app/repositories`: SQLAlchemy queries and persistence. Copilot exchanges save both messages in one transaction; history reads/deletes are scoped to the authenticated user.
+- `app/schemas`: Pydantic request and response DTOs. This is the DTO layer; `mappers.py` flattens ORM relationships into public responses without exposing database models or password hashes.
+
+Help information, article lists, health checks, and success messages have explicit response DTOs, alongside the existing ticket, authentication, AI, and FAQ contracts. API paths and JSON field names are preserved.

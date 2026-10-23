@@ -2,6 +2,8 @@
 Ticket Routes - CRUD operations for support tickets.
 Allows customers to create and view tickets, and support/admin staff to manage tickets.
 """
+from app.schemas.mappers import to_message_dto
+from app.schemas.mappers import to_ticket_dto
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -34,7 +36,7 @@ def create_new_ticket(
         category_id=ticket_in.category_id,
         priority_id=ticket_in.priority_id,
     )
-    return _build_ticket_response(ticket)
+    return to_ticket_dto(ticket)
 
 
 @router.get("/", response_model=TicketListOut)
@@ -58,7 +60,7 @@ def get_all_tickets(
         priority_id=priority_id, search=search,
     )
     return {
-        "tickets": [_build_ticket_response(t) for t in tickets],
+        "tickets": [to_ticket_dto(t) for t in tickets],
         "total": total,
     }
 
@@ -73,7 +75,7 @@ def get_ticket_details(
     Get full ticket details including message history.
     """
     ticket = get_ticket(db, ticket_id, current_user)
-    return _build_ticket_response(ticket)
+    return to_ticket_dto(ticket)
 
 
 @router.patch("/{ticket_id}", response_model=TicketOut)
@@ -88,7 +90,7 @@ def update_existing_ticket(
     """
     updates = ticket_in.model_dump(exclude_unset=True)
     ticket = update_ticket(db, ticket_id, current_user, updates)
-    return _build_ticket_response(ticket)
+    return to_ticket_dto(ticket)
 
 
 @router.post("/{ticket_id}/messages", response_model=MessageOut, status_code=201)
@@ -103,45 +105,4 @@ def create_message(
     Customers can only message their own non-closed tickets.
     """
     msg = add_message(db, ticket_id, current_user, msg_in.message)
-    return {
-        "message_id": msg.message_id,
-        "ticket_id": msg.ticket_id,
-        "sender_id": msg.sender_id,
-        "sender_name": msg.sender.name,
-        "message": msg.message,
-        "created_at": msg.created_at,
-    }
-
-
-def _build_ticket_response(ticket) -> dict:
-    """
-    Build a TicketOut response dictionary from a Ticket model,
-    flattening relational fields for the client.
-    """
-    messages = []
-    if hasattr(ticket, 'messages') and ticket.messages:
-        messages = [
-            {
-                "message_id": m.message_id,
-                "ticket_id": m.ticket_id,
-                "sender_id": m.sender_id,
-                "sender_name": m.sender.name if m.sender else "Unknown",
-                "message": m.message,
-                "created_at": m.created_at,
-            }
-            for m in sorted(ticket.messages, key=lambda x: x.created_at)
-        ]
-
-    return {
-        "ticket_id": ticket.ticket_id,
-        "title": ticket.title,
-        "description": ticket.description,
-        "customer_name": ticket.customer.name if ticket.customer else "Unknown",
-        "category_name": ticket.category.category_name if ticket.category else "Unknown",
-        "priority_name": ticket.priority.priority_name if ticket.priority else "Unknown",
-        "status_name": ticket.status.status_name if ticket.status else "Unknown",
-        "assigned_to_name": ticket.assigned_agent.name if ticket.assigned_agent else None,
-        "messages": messages,
-        "created_at": ticket.created_at,
-        "updated_at": ticket.updated_at,
-    }
+    return to_message_dto(msg)

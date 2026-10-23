@@ -2,6 +2,9 @@
 Article Routes - CRUD for Knowledge Base articles.
 Endpoints to manage knowledge base articles, search by keywords, and filter by tags.
 """
+from app.schemas.article_schema import ArticleListOut
+from app.schemas.common_schema import MessageResponse
+from app.schemas.mappers import to_article_dto
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -35,10 +38,10 @@ def create_new_article(
         content=article_in.content,
         tag_ids=article_in.tag_ids,
     )
-    return _build_article_response(article)
+    return to_article_dto(article)
 
 
-@router.get("/")
+@router.get("/", response_model=ArticleListOut)
 def list_all_articles(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
@@ -50,7 +53,7 @@ def list_all_articles(
     """List Knowledge Base articles with search and tag filters (authenticated users)."""
     articles, total = list_articles(db, skip=skip, limit=limit, search=search, tag_id=tag_id)
     return {
-        "articles": [_build_article_response(a) for a in articles],
+        "articles": [to_article_dto(a) for a in articles],
         "total": total,
     }
 
@@ -63,7 +66,7 @@ def get_single_article(
 ):
     """Get a single Knowledge Base article by ID."""
     article = get_article(db, article_id)
-    return _build_article_response(article)
+    return to_article_dto(article)
 
 
 @router.put("/{article_id}", response_model=ArticleOut)
@@ -76,10 +79,10 @@ def update_existing_article(
     """Update a Knowledge Base article (Support/Admin only)."""
     updates = article_in.model_dump(exclude_unset=True)
     article = update_article(db, article_id, current_user, updates)
-    return _build_article_response(article)
+    return to_article_dto(article)
 
 
-@router.delete("/{article_id}")
+@router.delete("/{article_id}", response_model=MessageResponse)
 def remove_article(
     article_id: int,
     db: Session = Depends(get_db),
@@ -88,16 +91,3 @@ def remove_article(
     """Delete a Knowledge Base article (Support/Admin only)."""
     delete_article(db, article_id, current_user)
     return {"message": "Article deleted successfully"}
-
-
-def _build_article_response(article) -> dict:
-    """Build ArticleOut dictionary from KnowledgeArticle model."""
-    return {
-        "article_id": article.article_id,
-        "title": article.title,
-        "content": article.content,
-        "author_name": article.author.name if article.author else "Unknown",
-        "tags": [tag.tag_name for tag in article.tags] if article.tags else [],
-        "created_at": article.created_at,
-        "updated_at": article.updated_at,
-    }

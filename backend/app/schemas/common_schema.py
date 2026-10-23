@@ -50,3 +50,11 @@ class SentimentOut(BaseModel):
     sentiment_name: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
+class HealthOut(BaseModel):
+    status: str

@@ -29,3 +29,37 @@ class HelpFaqOut(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class HelpQuestionOut(BaseModel):
+    faq_id: int
+    q: str
+    a: str
+    order_index: int
+    created_at: datetime
+
+
+class HelpCategoryOut(BaseModel):
+    category: str
+    questions: list[HelpQuestionOut]
+
+
+class SystemStatusOut(BaseModel):
+    platform_version: str
+    api_status: str
+    database_status: str
+    ai_engine_status: str
+    ai_model: str
+
+
+class ContactInfoOut(BaseModel):
+    email: str
+    phone: str
+    hours: str
+    sla: str
+
+
+class HelpInfoOut(BaseModel):
+    system_status: SystemStatusOut
+    contact_info: ContactInfoOut
+    faq_categories: list[HelpCategoryOut]

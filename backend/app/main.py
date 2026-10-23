@@ -2,6 +2,7 @@
 Main FastAPI Application Entry Point.
 Initializes the FastAPI application, configures CORS middleware, and registers all API routers.
 """
+from app.schemas.common_schema import HealthOut
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -43,7 +44,7 @@ app.include_router(help_router)      # /api/help/*
 app.include_router(copilot_router)   # /api/ai/*
 
 
-@app.get("/api/health")
+@app.get("/api/health", response_model=HealthOut)
 def health_check():
     """
     Health check endpoint to verify that the API is up and running.

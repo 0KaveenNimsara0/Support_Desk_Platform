@@ -313,8 +313,8 @@ During the required 6–8 minute recording, you must live-implement the `sentime
 
 ## Backend layer responsibilities
 
-- `app/routes`: HTTP paths, dependency injection, role guards, cookies, and response DTO mapping.
-- `app/services`: business rules and orchestration, including Help/FAQ management and Copilot replies/history.
+- `app/routes`: HTTP paths, dependency injection, role guards, and delegation to services. Authentication cookies are handled by `app/core/auth_cookies.py`.
+- `app/services`: business rules, JWT issuance, request DTO handling, and response DTO mapping, including Help/FAQ management and Copilot replies/history.
 - `app/repositories`: SQLAlchemy queries and persistence. Copilot exchanges save both messages in one transaction; history reads/deletes are scoped to the authenticated user.
 - `app/schemas`: Pydantic request and response DTOs. This is the DTO layer; `mappers.py` flattens ORM relationships into public responses without exposing database models or password hashes.
 

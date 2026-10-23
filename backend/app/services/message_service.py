@@ -2,12 +2,15 @@
 Message Service - Business logic for ticket conversations.
 Enforces ticket access rules and prevents messages on closed tickets.
 """
+
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-
 from app.repositories import message_repo, ticket_repo
 from app.models.ticket_message import TicketMessage
 from app.models.user import User
+from app.schemas.message_schema import MessageCreate, MessageOut
+from app.schemas.mappers import to_message_dto
+
 
 
 def add_message(db: Session, ticket_id: int, user: User, message: str) -> TicketMessage:
@@ -63,3 +66,9 @@ def get_messages(db: Session, ticket_id: int, user: User) -> list[TicketMessage]
         )
 
     return message_repo.get_by_ticket(db, ticket_id)
+
+
+
+
+def submit_message(db: Session, ticket_id: int, user: User, data: MessageCreate) -> MessageOut:
+    return to_message_dto(add_message(db, ticket_id, user, data.message))

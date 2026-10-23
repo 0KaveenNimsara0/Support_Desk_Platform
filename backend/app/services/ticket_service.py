@@ -2,13 +2,16 @@
 Ticket Service - Business logic for ticket CRUD operations.
 Enforces role-based data isolation and validates ticket status/category/priority references.
 """
+
 import uuid
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-
 from app.repositories import ticket_repo, category_repo, priority_repo, status_repo
 from app.models.tickets import Ticket
 from app.models.user import User
+from app.schemas.ticket_schema import TicketCreate, TicketUpdate, TicketOut, TicketListOut
+from app.schemas.mappers import to_ticket_dto
+
 
 
 def create_ticket(
@@ -130,3 +133,25 @@ def update_ticket(
             raise HTTPException(status_code=400, detail="Invalid status ID")
 
     return ticket_repo.update(db, ticket, **updates)
+
+
+
+
+def submit_ticket(db: Session, user: User, data: TicketCreate) -> TicketOut:
+    return to_ticket_dto(create_ticket(db, customer_id=user.user_id, **data.model_dump()))
+
+
+def read_ticket(db: Session, ticket_id: int, user: User) -> TicketOut:
+    return to_ticket_dto(get_ticket(db, ticket_id, user))
+
+
+def search_tickets(db: Session, user: User, *, skip: int = 0, limit: int = 50,
+                   status_id: int | None = None, category_id: int | None = None,
+                   priority_id: int | None = None, search: str | None = None) -> TicketListOut:
+    tickets, total = list_tickets(db, user, skip=skip, limit=limit, status_id=status_id,
+        category_id=category_id, priority_id=priority_id, search=search)
+    return TicketListOut(tickets=[to_ticket_dto(ticket) for ticket in tickets], total=total)
+
+
+def edit_ticket(db: Session, ticket_id: int, user: User, data: TicketUpdate) -> TicketOut:
+    return to_ticket_dto(update_ticket(db, ticket_id, user, data.model_dump(exclude_unset=True)))

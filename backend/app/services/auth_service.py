@@ -2,12 +2,17 @@
 Auth Service - Business logic for user registration and authentication.
 Handles password hashing via Argon2 and duplicate email checks.
 """
+
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-
 from app.core.security import get_password_hash, verify_password
 from app.repositories import user_repo, role_repo
 from app.models.user import User
+from dataclasses import dataclass
+from app.core.security import create_access_token
+from app.schemas.user_schema import UserRegister, UserLogin, UserOut, ProfileUpdate
+from app.schemas.mappers import to_user_dto
+
 
 
 def register(db: Session, name: str, email: str, password: str) -> User:
@@ -117,3 +122,29 @@ def update_profile(
     if updates:
         return user_repo.update(db, user, updates)
     return user
+
+
+# Application entry points consume request DTOs and return public DTOs.
+
+
+@dataclass(frozen=True)
+class AuthSession:
+    user: UserOut
+    access_token: str
+
+
+def register_account(db: Session, data: UserRegister) -> UserOut:
+    return to_user_dto(register(db, name=data.name, email=data.email, password=data.password))
+
+
+def authenticate(db: Session, data: UserLogin) -> AuthSession:
+    user = login(db, email=data.email, password=data.password)
+    return AuthSession(user=to_user_dto(user), access_token=create_access_token(subject=user.user_id))
+
+
+def get_profile(user: User) -> UserOut:
+    return to_user_dto(user)
+
+
+def edit_profile(db: Session, user: User, data: ProfileUpdate) -> UserOut:
+    return to_user_dto(update_profile(db, user, **data.model_dump()))

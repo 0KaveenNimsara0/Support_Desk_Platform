@@ -3,15 +3,13 @@ Auth Routes - Handle registration, login, logout, and current user info.
 All authentication endpoints are prefixed under /api/auth.
 """
 from app.schemas.common_schema import MessageResponse
-from app.schemas.mappers import to_user_dto
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.security import create_access_token
-from app.core.config import settings
+from app.core.auth_cookies import set_session_cookie, clear_session_cookie
 from app.core.deps import get_current_user
-from app.services.auth_service import register, login, update_profile
+from app.services import auth_service
 from app.schemas.user_schema import UserRegister, UserLogin, UserOut, ProfileUpdate
 from app.models.user import User
 
@@ -23,8 +21,7 @@ def register_user(user_in: UserRegister, db: Session = Depends(get_db)):
     """
     Register a new user account with default role 'Customer'.
     """
-    user = register(db, name=user_in.name, email=user_in.email, password=user_in.password)
-    return to_user_dto(user)
+    return auth_service.register_account(db, user_in)
 
 
 @router.post("/login", response_model=UserOut)
@@ -33,21 +30,9 @@ def login_user(user_in: UserLogin, response: Response, db: Session = Depends(get
     Authenticate user and set a signed JWT inside a secure HttpOnly cookie.
     Using an HttpOnly cookie prevents token theft via client-side XSS attacks.
     """
-    user = login(db, email=user_in.email, password=user_in.password)
-
-    # Create JWT with user_id as the subject
-    token = create_access_token(subject=user.user_id)
-
-    # Store token in HttpOnly cookie
-    response.set_cookie(
-        key="access_token",
-        value=token,
-        httponly=True,
-        samesite=settings.COOKIE_SAMESITE,
-        secure=settings.COOKIE_SECURE,
-        path="/",
-    )
-    return to_user_dto(user)
+    session = auth_service.authenticate(db, user_in)
+    set_session_cookie(response, session.access_token)
+    return session.user
 
 
 @router.post("/logout", response_model=MessageResponse)
@@ -55,7 +40,7 @@ def logout_user(response: Response):
     """
     Logout by clearing the auth session cookie.
     """
-    response.delete_cookie(key="access_token", path="/")
+    clear_session_cookie(response)
     return {"message": "Logged out successfully"}
 
 
@@ -64,7 +49,7 @@ def get_me(current_user: User = Depends(get_current_user)):
     """
     Return the profile of the currently authenticated user.
     """
-    return to_user_dto(current_user)
+    return auth_service.get_profile(current_user)
 
 
 @router.patch("/profile", response_model=UserOut)
@@ -76,12 +61,4 @@ def update_user_profile(
     """
     Update current authenticated user's profile information (name or password).
     """
-    updated_user = update_profile(
-        db,
-        user=current_user,
-        name=profile_in.name,
-        avatar_url=profile_in.avatar_url,
-        current_password=profile_in.current_password,
-        new_password=profile_in.new_password,
-    )
-    return to_user_dto(updated_user)
+    return auth_service.edit_profile(db, current_user, profile_in)

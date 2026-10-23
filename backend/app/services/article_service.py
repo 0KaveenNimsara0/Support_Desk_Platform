@@ -2,12 +2,15 @@
 Article Service - Business logic for Knowledge Base articles.
 Provides CRUD operations and keyword search for contextual draft replies.
 """
+
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-
 from app.repositories import article_repo
 from app.models.knowledge_article import KnowledgeArticle
 from app.models.user import User
+from app.schemas.article_schema import ArticleCreate, ArticleUpdate, ArticleOut, ArticleListOut
+from app.schemas.mappers import to_article_dto
+
 
 
 def create_article(
@@ -84,3 +87,23 @@ def delete_article(db: Session, article_id: int, user: User) -> None:
             detail="Article not found",
         )
     article_repo.delete(db, article)
+
+
+
+
+def publish_article(db: Session, user: User, data: ArticleCreate) -> ArticleOut:
+    return to_article_dto(create_article(db, user, **data.model_dump()))
+
+
+def read_article(db: Session, article_id: int) -> ArticleOut:
+    return to_article_dto(get_article(db, article_id))
+
+
+def search_articles(db: Session, *, skip: int = 0, limit: int = 50,
+                    search: str | None = None, tag_id: int | None = None) -> ArticleListOut:
+    articles, total = list_articles(db, skip=skip, limit=limit, search=search, tag_id=tag_id)
+    return ArticleListOut(articles=[to_article_dto(article) for article in articles], total=total)
+
+
+def edit_article(db: Session, article_id: int, user: User, data: ArticleUpdate) -> ArticleOut:
+    return to_article_dto(update_article(db, article_id, user, data.model_dump(exclude_unset=True)))

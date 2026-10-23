@@ -3,11 +3,11 @@ AI Service - AI-assisted ticket analysis and draft reply generation.
 Uses backend-driven calls to an OpenAI-compatible API with strict schema validation.
 AI recommendations are advisory and require human agent approval before taking effect.
 """
+
 import json
 import httpx
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-
 from app.core.config import settings
 from app.repositories import (
     ai_insight_repo,
@@ -18,6 +18,9 @@ from app.repositories import (
     article_repo,
 )
 from app.models.ai_insight import AIInsight
+from app.schemas.ai_schema import AIAnalyzeOut, AIDraftReplyOut
+from app.schemas.mappers import to_analyze_dto, to_draft_reply_dto
+
 
 
 def _call_ai_api(prompt: str, json_mode: bool = True) -> dict:
@@ -225,3 +228,13 @@ Return JSON with:
     )
 
     return insight
+
+
+
+
+def analyze_ticket_response(db: Session, ticket_id: int) -> AIAnalyzeOut:
+    return to_analyze_dto(analyze_ticket(db, ticket_id))
+
+
+def draft_reply_response(db: Session, ticket_id: int) -> AIDraftReplyOut:
+    return to_draft_reply_dto(draft_reply(db, ticket_id))

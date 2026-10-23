@@ -47,6 +47,9 @@ def test_login_success(client, seed_data):
     })
     assert response.status_code == 200
     assert "access_token" in response.cookies
+    assert "access_token" not in response.json()
+    assert "httponly" in response.headers["set-cookie"].lower()
+    assert client.get("/api/auth/me").status_code == 200
 
 
 def test_login_fail_wrong_password(client, seed_data):
@@ -82,3 +85,5 @@ def test_logout(client, seed_data, register_and_login):
     cookies = register_and_login("Logout User", "logout@example.com")
     response = client.post("/api/auth/logout", cookies=cookies)
     assert response.status_code == 200
+    assert "max-age=0" in response.headers["set-cookie"].lower()
+    assert client.get("/api/auth/me").status_code == 401

@@ -24,7 +24,7 @@ def get_by_id(db: Session, faq_id: int) -> HelpFaq | None:
 
 
 def create(db: Session, values: dict) -> HelpFaq:
-    faq = HelpFaq(**values, is_published=True)
+    faq = HelpFaq(**values)
     db.add(faq)
     db.commit()
     db.refresh(faq)

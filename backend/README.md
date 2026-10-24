@@ -316,6 +316,9 @@ During the required 6–8 minute recording, you must live-implement the `sentime
 - `app/routes`: HTTP paths, dependency injection, role guards, and delegation to services. Authentication cookies are handled by `app/core/auth_cookies.py`.
 - `app/services`: business rules, JWT issuance, request DTO handling, and response DTO mapping, including Help/FAQ management and Copilot replies/history.
 - `app/repositories`: SQLAlchemy queries and persistence. Copilot exchanges save both messages in one transaction; history reads/deletes are scoped to the authenticated user.
-- `app/schemas`: Pydantic request and response DTOs. This is the DTO layer; `mappers.py` flattens ORM relationships into public responses without exposing database models or password hashes.
+- `app/schemas`: Pydantic request and response DTOs. This is the DTO layer; `app/mappers/response_mapper.py` flattens ORM relationships into public responses without exposing database models or password hashes.
 
 Help information, article lists, health checks, and success messages have explicit response DTOs, alongside the existing ticket, authentication, AI, and FAQ contracts. API paths and JSON field names are preserved.
+
+
+Layer audit: DTOs in `app/schemas` contain field definitions and validation constraints only. Model conversion lives in `app/mappers`; external AI HTTP calls live in `app/integrations`. Services own publication defaults, AI context limits, access decisions, and workflow orchestration. Repositories own query filters, relationship loading, persistence, and transaction handling. Route authentication dependencies and cookie transport are HTTP responsibilities.

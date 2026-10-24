@@ -103,7 +103,7 @@ def delete(db: Session, article: KnowledgeArticle) -> None:
     db.commit()
 
 
-def search_by_keywords(db: Session, keywords: list[str]) -> list[KnowledgeArticle]:
+def search_by_keywords(db: Session, keywords: list[str], *, limit: int) -> list[KnowledgeArticle]:
     """Search knowledge articles by a list of keywords for AI context."""
     if not keywords:
         return []
@@ -113,5 +113,5 @@ def search_by_keywords(db: Session, keywords: list[str]) -> list[KnowledgeArticl
         conditions.append(KnowledgeArticle.title.ilike(f"%{kw}%"))
         conditions.append(KnowledgeArticle.content.ilike(f"%{kw}%"))
 
-    stmt = select(KnowledgeArticle).where(or_(*conditions)).limit(3)
+    stmt = select(KnowledgeArticle).where(or_(*conditions)).limit(limit)
     return list(db.scalars(stmt).all())

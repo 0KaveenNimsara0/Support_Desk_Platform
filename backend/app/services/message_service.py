@@ -9,8 +9,7 @@ from app.repositories import message_repo, ticket_repo
 from app.models.ticket_message import TicketMessage
 from app.models.user import User
 from app.schemas.message_schema import MessageCreate, MessageOut
-from app.schemas.mappers import to_message_dto
-
+from app.mappers.response_mapper import to_message_dto
 
 
 def add_message(db: Session, ticket_id: int, user: User, message: str) -> TicketMessage:
@@ -66,8 +65,6 @@ def get_messages(db: Session, ticket_id: int, user: User) -> list[TicketMessage]
         )
 
     return message_repo.get_by_ticket(db, ticket_id)
-
-
 
 
 def submit_message(db: Session, ticket_id: int, user: User, data: MessageCreate) -> MessageOut:

@@ -1,9 +1,9 @@
 """Copilot orchestration and conversation presentation."""
 import uuid
-import httpx
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.core.config import settings
+from app.schemas.common_schema import MessageResponse
+from app.integrations.ai_client import try_copilot_reply
 from app.repositories import ai_chat_repo
 from app.schemas.ai_chat_schema import AIChatRequest, AIChatResponse, AIChatSessionOut, AIChatMessageOut
 from app.models.user import User
@@ -34,9 +34,10 @@ def get_history(db: Session, user: User) -> list[AIChatSessionOut]:
     return sorted(results, key=lambda s: s.created_at, reverse=True)
 
 
-def delete_session(db: Session, user: User, session_id: str) -> None:
+def delete_session(db: Session, user: User, session_id: str) -> MessageResponse:
     if not ai_chat_repo.delete_session(db, user.user_id, session_id):
         raise HTTPException(status_code=404, detail="Conversation session not found")
+    return MessageResponse(message="Conversation session deleted successfully")
 
 
 def _generate_ai_reply(user_message: str) -> str:
@@ -44,31 +45,14 @@ def _generate_ai_reply(user_message: str) -> str:
     Generate an AI reply. Tries OpenAI/Groq API if configured; otherwise
     returns an intelligent fallback copilot response (ready for user's trained model).
     """
-    if settings.AI_API_KEY and settings.AI_API_KEY != "your_openai_api_key":
-        try:
-            headers = {
-                "Authorization": f"Bearer {settings.AI_API_KEY}",
-                "Content-Type": "application/json",
-            }
-            system_prompt = (
-                "You are the Support Desk AI Copilot. "
-                "You provide clear, empathetic, actionable advice for support desk tickets, "
-                "knowledge base articles, triage workflows, and user inquiries. Format with clean markdown."
-            )
-            payload = {
-                "model": settings.AI_MODEL or "gpt-4o-mini",
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message},
-                ],
-            }
-            with httpx.Client(timeout=min(settings.AI_TIMEOUT_SECONDS, 5.0)) as client:
-                res = client.post(settings.AI_BASE_URL, headers=headers, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    return data["choices"][0]["message"]["content"]
-        except Exception:
-            pass  # Fall back to smart default
+    system_prompt = (
+        "You are the Support Desk AI Copilot. "
+        "You provide clear, empathetic, actionable advice for support desk tickets, "
+        "knowledge base articles, triage workflows, and user inquiries. Format with clean markdown."
+    )
+    reply = try_copilot_reply(user_message, system_prompt)
+    if reply is not None:
+        return reply
 
     # Contextual fallback when model training / key is in progress
     msg_lower = user_message.lower()

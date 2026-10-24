@@ -1,6 +1,7 @@
 """Help-center business rules and diagnostics."""
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
+from app.schemas.common_schema import MessageResponse
 from app.core.config import settings
 from app.repositories import help_repo
 from app.schemas.help_schema import HelpFaqCreate, HelpFaqUpdate, HelpFaqOut, HelpInfoOut
@@ -51,6 +52,7 @@ def create_faq(db: Session, data: HelpFaqCreate) -> HelpFaqOut:
     for field in ("category", "question", "answer"):
         values[field] = values[field].strip()
     values["order_index"] = values["order_index"] or 0
+    values["is_published"] = True
     return HelpFaqOut.model_validate(help_repo.create(db, values))
 
 
@@ -70,5 +72,6 @@ def update_faq(db: Session, faq_id: int, data: HelpFaqUpdate) -> HelpFaqOut:
     return HelpFaqOut.model_validate(help_repo.update(db, faq, values))
 
 
-def delete_faq(db: Session, faq_id: int) -> None:
+def delete_faq(db: Session, faq_id: int) -> MessageResponse:
     help_repo.delete(db, _get_faq(db, faq_id))
+    return MessageResponse(message="FAQ deleted successfully")

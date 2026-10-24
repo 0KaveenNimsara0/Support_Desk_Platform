@@ -25,5 +25,4 @@ def get_chat_history(db: Session = Depends(get_db), current_user: User = Depends
 @router.delete("/history/{session_id}", response_model=MessageResponse)
 def delete_chat_session(session_id: str, db: Session = Depends(get_db),
                         current_user: User = Depends(get_current_user)):
-    copilot_service.delete_session(db, current_user, session_id)
-    return MessageResponse(message="Conversation session deleted successfully")
+    return copilot_service.delete_session(db, current_user, session_id)

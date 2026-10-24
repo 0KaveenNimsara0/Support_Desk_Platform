@@ -31,5 +31,4 @@ def update_faq(faq_id: int, faq_in: HelpFaqUpdate, db: Session = Depends(get_db)
 @router.delete("/faqs/{faq_id}", response_model=MessageResponse)
 def delete_faq(faq_id: int, db: Session = Depends(get_db),
                current_user: User = Depends(require_role("Admin"))):
-    help_service.delete_faq(db, faq_id)
-    return MessageResponse(message="FAQ deleted successfully")
+    return help_service.delete_faq(db, faq_id)

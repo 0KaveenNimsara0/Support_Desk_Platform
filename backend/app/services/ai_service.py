@@ -4,11 +4,10 @@ Uses backend-driven calls to an OpenAI-compatible API with strict schema validat
 AI recommendations are advisory and require human agent approval before taking effect.
 """
 
-import json
-import httpx
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from app.core.config import settings
+from app.integrations.ai_client import call_ai_api as _call_ai_api
 from app.repositories import (
     ai_insight_repo,
     ticket_repo,
@@ -17,74 +16,11 @@ from app.repositories import (
     sentiment_repo,
     article_repo,
 )
-from app.models.ai_insight import AIInsight
 from app.schemas.ai_schema import AIAnalyzeOut, AIDraftReplyOut
-from app.schemas.mappers import to_analyze_dto, to_draft_reply_dto
+from app.mappers.response_mapper import to_analyze_dto, to_draft_reply_dto
 
 
-
-def _call_ai_api(prompt: str, json_mode: bool = True) -> dict:
-    """
-    Call the configured OpenAI-compatible AI API.
-    Handles network errors, timeouts, and non-JSON responses gracefully.
-    """
-    if not settings.AI_API_KEY or settings.AI_API_KEY == "your_openai_api_key":
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI service not configured. Set AI_API_KEY in .env",
-        )
-
-    headers = {
-        "Authorization": f"Bearer {settings.AI_API_KEY}",
-        "Content-Type": "application/json",
-    }
-    payload = {
-        "model": settings.AI_MODEL,
-        "messages": [{"role": "user", "content": prompt}],
-    }
-    if json_mode:
-        payload["response_format"] = {"type": "json_object"}
-
-    try:
-        url = settings.AI_BASE_URL
-
-        with httpx.Client(timeout=settings.AI_TIMEOUT_SECONDS) as client:
-            response = client.post(url, headers=headers, json=payload)
-            response.raise_for_status()
-            data = response.json()
-            content = data["choices"][0]["message"]["content"]
-            if json_mode:
-                return json.loads(content)
-            return {"content": content}
-    except httpx.TimeoutException:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI service timeout - try again later",
-        )
-    except (json.JSONDecodeError, KeyError, IndexError):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Invalid response from AI service",
-        )
-    except httpx.HTTPStatusError as e:
-        error_msg = e.response.text[:200] if e.response else str(e)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"AI service error ({e.response.status_code}): {error_msg}",
-        )
-    except httpx.HTTPError as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"AI service connection error: {str(e)}",
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Unexpected AI error: {str(e)}",
-        )
-
-
-def analyze_ticket(db: Session, ticket_id: int) -> AIInsight:
+def analyze_ticket(db: Session, ticket_id: int) -> AIAnalyzeOut:
     """
     Analyze a ticket using AI: extracts a summary, suggests category/priority,
     and analyzes customer sentiment. Validates suggestions against database records,
@@ -164,10 +100,10 @@ Return JSON with these fields:
         model_name=settings.AI_MODEL,
     )
 
-    return insight
+    return to_analyze_dto(insight)
 
 
-def draft_reply(db: Session, ticket_id: int) -> AIInsight:
+def draft_reply(db: Session, ticket_id: int) -> AIDraftReplyOut:
     """
     Generate an AI draft reply using relevant Knowledge Base articles as context.
     Support staff must review and approve before sending to customer.
@@ -180,7 +116,7 @@ def draft_reply(db: Session, ticket_id: int) -> AIInsight:
 
     # Find relevant Knowledge Base articles using ticket keywords
     keywords = ticket.title.split()[:5]
-    relevant_articles = article_repo.search_by_keywords(db, keywords)
+    relevant_articles = article_repo.search_by_keywords(db, keywords, limit=3)
 
     articles_context = ""
     if relevant_articles:
@@ -227,14 +163,4 @@ Return JSON with:
         model_name=settings.AI_MODEL,
     )
 
-    return insight
-
-
-
-
-def analyze_ticket_response(db: Session, ticket_id: int) -> AIAnalyzeOut:
-    return to_analyze_dto(analyze_ticket(db, ticket_id))
-
-
-def draft_reply_response(db: Session, ticket_id: int) -> AIDraftReplyOut:
-    return to_draft_reply_dto(draft_reply(db, ticket_id))
+    return to_draft_reply_dto(insight)

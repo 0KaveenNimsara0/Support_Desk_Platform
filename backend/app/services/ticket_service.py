@@ -10,8 +10,7 @@ from app.repositories import ticket_repo, category_repo, priority_repo, status_r
 from app.models.tickets import Ticket
 from app.models.user import User
 from app.schemas.ticket_schema import TicketCreate, TicketUpdate, TicketOut, TicketListOut
-from app.schemas.mappers import to_ticket_dto
-
+from app.mappers.response_mapper import to_ticket_dto
 
 
 def create_ticket(
@@ -133,8 +132,6 @@ def update_ticket(
             raise HTTPException(status_code=400, detail="Invalid status ID")
 
     return ticket_repo.update(db, ticket, **updates)
-
-
 
 
 def submit_ticket(db: Session, user: User, data: TicketCreate) -> TicketOut:

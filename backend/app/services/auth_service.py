@@ -8,11 +8,10 @@ from fastapi import HTTPException, status
 from app.core.security import get_password_hash, verify_password
 from app.repositories import user_repo, role_repo
 from app.models.user import User
-from dataclasses import dataclass
+from app.schemas.auth_session import AuthSession
 from app.core.security import create_access_token
 from app.schemas.user_schema import UserRegister, UserLogin, UserOut, ProfileUpdate
-from app.schemas.mappers import to_user_dto
-
+from app.mappers.response_mapper import to_user_dto
 
 
 def register(db: Session, name: str, email: str, password: str) -> User:
@@ -125,12 +124,6 @@ def update_profile(
 
 
 # Application entry points consume request DTOs and return public DTOs.
-
-
-@dataclass(frozen=True)
-class AuthSession:
-    user: UserOut
-    access_token: str
 
 
 def register_account(db: Session, data: UserRegister) -> UserOut:

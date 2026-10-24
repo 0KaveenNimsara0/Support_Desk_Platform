@@ -4,13 +4,13 @@ Provides CRUD operations and keyword search for contextual draft replies.
 """
 
 from sqlalchemy.orm import Session
+from app.schemas.common_schema import MessageResponse
 from fastapi import HTTPException, status
 from app.repositories import article_repo
 from app.models.knowledge_article import KnowledgeArticle
 from app.models.user import User
 from app.schemas.article_schema import ArticleCreate, ArticleUpdate, ArticleOut, ArticleListOut
-from app.schemas.mappers import to_article_dto
-
+from app.mappers.response_mapper import to_article_dto
 
 
 def create_article(
@@ -76,7 +76,7 @@ def update_article(
     )
 
 
-def delete_article(db: Session, article_id: int, user: User) -> None:
+def delete_article(db: Session, article_id: int, user: User) -> MessageResponse:
     """
     Delete a Knowledge Base article (Support/Admin only).
     """
@@ -87,8 +87,7 @@ def delete_article(db: Session, article_id: int, user: User) -> None:
             detail="Article not found",
         )
     article_repo.delete(db, article)
-
-
+    return MessageResponse(message="Article deleted successfully")
 
 
 def publish_article(db: Session, user: User, data: ArticleCreate) -> ArticleOut:

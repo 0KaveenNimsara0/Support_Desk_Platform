@@ -74,5 +74,4 @@ def remove_article(
     current_user: User = Depends(require_role("Support", "Admin")),
 ):
     """Delete a Knowledge Base article (Support/Admin only)."""
-    delete_article(db, article_id, current_user)
-    return {"message": "Article deleted successfully"}
+    return delete_article(db, article_id, current_user)

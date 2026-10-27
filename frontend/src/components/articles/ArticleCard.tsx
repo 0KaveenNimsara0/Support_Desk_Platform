@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, User, ArrowRight } from 'lucide-react';
 import type { KnowledgeArticle } from '../../types';
+import { articleText } from '../../utils/articleContent';
 import { formatDate } from '../../utils';
 
 interface ArticleCardProps {
@@ -36,7 +37,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
 
         {/* Snippet */}
         <p className="text-xs sm:text-sm text-slate-500 line-clamp-3 leading-relaxed mt-2">
-          {article.content}
+          {articleText(article.content)}
         </p>
       </div>
 

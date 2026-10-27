@@ -1,6 +1,6 @@
 # Automated tests
 
-The suite includes 69 pytest cases and 28 Cypress browser cases (97 total).
+The suite includes 69 pytest cases and 45 Cypress browser cases (114 total).
 The latest additions contribute 31 backend cases and 28 browser cases.
 
 ## Backend
@@ -56,3 +56,5 @@ npm run lint
 
 Run these from `frontend`. Live PostgreSQL behavior, real AI provider responses,
 and production deployments are outside this deterministic suite.
+
+Article browser coverage includes rich-text creation/editing, HTML sanitization, legacy text, real synthetic DOCX/PDF imports, rejected file types, draft reset and mobile layout. Fixtures are generated sample documents without user data.

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Sparkles,
+  LockKeyhole,
   Send,
   Plus,
   Trash2,
@@ -12,13 +13,14 @@ import {
   PanelRightOpen,
   ArrowRight,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { copilotApi } from '../../api';
 import type { AIChatMessage, AIChatSession } from '../../types';
 import { useAuth, useToast } from '../../hooks';
 import { Spinner } from '../../components/common';
 import { formatDate } from '../../utils';
 
-export const AICopilotPage: React.FC = () => {
+const CopilotWorkspace: React.FC<{ enabled: boolean }> = ({ enabled }) => {
   const { user } = useAuth();
   const { success, error } = useToast();
 
@@ -26,7 +28,7 @@ export const AICopilotPage: React.FC = () => {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
-  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(enabled);
   const [isSending, setIsSending] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
@@ -60,6 +62,7 @@ export const AICopilotPage: React.FC = () => {
 
   // Fetch conversation history
   const loadHistory = useCallback(async () => {
+    if (!enabled) return;
     try {
       const historySessions = await copilotApi.getHistory();
       setSessions(historySessions);
@@ -69,7 +72,7 @@ export const AICopilotPage: React.FC = () => {
     } finally {
       setIsLoadingHistory(false);
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Synchronize remote history.
@@ -95,6 +98,7 @@ export const AICopilotPage: React.FC = () => {
 
   const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!enabled) return;
     try {
       await copilotApi.deleteSession(sessionId);
       success('Chat session deleted.');
@@ -109,7 +113,7 @@ export const AICopilotPage: React.FC = () => {
 
   const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend || inputText).trim();
-    if (!text || isSending) return;
+    if (!enabled || !text || isSending) return;
 
     // Optimistically append user message
     const tempUserMsg: AIChatMessage = {
@@ -452,3 +456,22 @@ export const AICopilotPage: React.FC = () => {
     </div>
   );
 };
+
+
+// Keep the existing workspace ready for activation without making AI/history requests.
+export const AICopilotPage: React.FC = () => (
+  <div className="relative min-h-[calc(100dvh-8rem)] rounded-2xl overflow-hidden">
+    <div inert aria-hidden="true" data-testid="copilot-placeholder" className="blur-[5px] opacity-45 pointer-events-none select-none p-6 sm:p-8 lg:p-10">
+      <CopilotWorkspace enabled={false} />
+    </div>
+    <div className="absolute inset-0 flex items-center justify-center bg-white/30 p-5">
+      <section aria-labelledby="copilot-coming-soon" className="w-full max-w-md rounded-3xl border border-violet-100 bg-white/95 p-8 text-center shadow-xl shadow-slate-200/60">
+        <div className="mx-auto mb-5 w-14 h-14 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center"><LockKeyhole size={25} /></div>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 bg-violet-50 rounded-full px-3 py-1"><Sparkles size={13} /> Coming soon</span>
+        <h1 id="copilot-coming-soon" className="text-2xl font-bold text-slate-900 mt-4">AI conversations are on the way</h1>
+        <p className="text-sm text-slate-500 leading-relaxed mt-3">Chat with your support copilot when the AI feature is available. Conversations and chat history are currently unavailable.</p>
+        <Link to="/articles" className="inline-flex mt-6 px-5 py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold hover:bg-slate-700">Browse Knowledge Base</Link>
+      </section>
+    </div>
+  </div>
+);

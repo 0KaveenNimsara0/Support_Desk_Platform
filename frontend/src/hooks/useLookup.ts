@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { LookupContext, type LookupContextType } from '../context/LookupContext';
+import { LookupContext, type LookupContextType } from '../context/lookupContextValue';
 
 export const useLookup = (): LookupContextType => {
   const context = useContext(LookupContext);

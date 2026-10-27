@@ -1,23 +1,7 @@
-import React, { createContext, useCallback, useEffect, useState } from 'react';
+import { LookupContext } from './lookupContextValue';
+import React, { useCallback, useEffect, useState } from 'react';
 import { lookupApi } from '../api';
 import type { Category, Priority, Role, Sentiment, Status, Tag } from '../types';
-
-export interface LookupContextType {
-  categories: Category[];
-  priorities: Priority[];
-  statuses: Status[];
-  roles: Role[];
-  tags: Tag[];
-  sentiments: Sentiment[];
-  isLoading: boolean;
-  refreshLookups: () => Promise<void>;
-  getCategoryName: (id: number) => string;
-  getPriorityName: (id: number) => string;
-  getStatusName: (id: number) => string;
-  getTagName: (id: number) => string;
-}
-
-export const LookupContext = createContext<LookupContextType | undefined>(undefined);
 
 export const LookupProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -53,6 +37,8 @@ export const LookupProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   useEffect(() => {
+    // This effect synchronizes remote data and its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshLookups();
   }, [refreshLookups]);
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Sparkles,
   Send,
@@ -59,27 +59,22 @@ export const AICopilotPage: React.FC = () => {
   ];
 
   // Fetch conversation history
-  const loadHistory = async (selectLatest: boolean = true) => {
+  const loadHistory = useCallback(async () => {
     try {
       const historySessions = await copilotApi.getHistory();
       setSessions(historySessions);
 
-      if (selectLatest && historySessions.length > 0 && !activeSessionId) {
-        // Load most recent session
-        const latest = historySessions[0];
-        setActiveSessionId(latest.session_id);
-        setMessages(latest.messages);
-      }
     } catch (err) {
       console.error('Failed to load chat history:', err);
     } finally {
       setIsLoadingHistory(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadHistory(false);
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Synchronize remote history.
+    loadHistory();
+  }, [loadHistory]);
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
@@ -145,7 +140,7 @@ export const AICopilotPage: React.FC = () => {
       setActiveSessionId(res.session_id);
 
       // Refresh history sidebar list
-      await loadHistory(false);
+      await loadHistory();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to get AI response';
       error(msg);

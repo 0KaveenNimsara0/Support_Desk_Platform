@@ -6,7 +6,7 @@ Enforces role-based data isolation and validates ticket status/category/priority
 import uuid
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from app.repositories import ticket_repo, category_repo, priority_repo, status_repo
+from app.repositories import ticket_repo, category_repo, priority_repo, status_repo, user_repo
 from app.models.tickets import Ticket
 from app.models.user import User
 from app.schemas.ticket_schema import TicketCreate, TicketUpdate, TicketOut, TicketListOut
@@ -95,7 +95,11 @@ def list_tickets(
     Customers receive only their tickets. Support and Admins can query all tickets.
     """
     if user.role.role_name == "Customer":
-        return ticket_repo.get_by_customer(db, user.user_id, skip=skip, limit=limit)
+        return ticket_repo.get_all(
+            db, customer_id=user.user_id, skip=skip, limit=limit,
+            status_id=status_id, category_id=category_id,
+            priority_id=priority_id, search=search,
+        )
     else:
         return ticket_repo.get_all(
             db, skip=skip, limit=limit,
@@ -119,6 +123,15 @@ def update_ticket(
         )
 
     # Validate referenced IDs if they are being updated
+    for field in ("category_id", "priority_id", "status_id"):
+        if field in updates and updates[field] is None:
+            raise HTTPException(status_code=400, detail=f"{field} cannot be null")
+
+    if updates.get("assigned_to") is not None:
+        agent = user_repo.get_by_id(db, updates["assigned_to"])
+        if not agent or not agent.is_active or agent.role.role_name not in ("Support", "Admin"):
+            raise HTTPException(status_code=400, detail="Assignee must be an active support or admin user")
+
     if "category_id" in updates and updates["category_id"] is not None:
         if not category_repo.get_by_id(db, updates["category_id"]):
             raise HTTPException(status_code=400, detail="Invalid category ID")

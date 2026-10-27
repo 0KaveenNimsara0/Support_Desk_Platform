@@ -37,7 +37,7 @@ export interface TicketUpdatePayload {
   category_id?: number;
   priority_id?: number;
   status_id?: number;
-  assigned_to?: number | null;
+  assigned_to?: string | null;
 }
 
 export interface TicketFilterParams {

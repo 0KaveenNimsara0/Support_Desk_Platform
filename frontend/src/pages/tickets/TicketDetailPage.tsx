@@ -53,6 +53,8 @@ export const TicketDetailPage: React.FC = () => {
   }, [ticketId, navigate, error]);
 
   useEffect(() => {
+    // This effect synchronizes remote data and its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTicket();
   }, [fetchTicket]);
 

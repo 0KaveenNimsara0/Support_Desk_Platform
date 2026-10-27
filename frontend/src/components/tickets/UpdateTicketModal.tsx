@@ -10,7 +10,7 @@ interface UpdateTicketModalProps {
   onUpdate: (payload: TicketUpdatePayload) => Promise<void>;
 }
 
-export const UpdateTicketModal: React.FC<UpdateTicketModalProps> = ({
+const UpdateTicketModalForm: React.FC<UpdateTicketModalProps> = ({
   isOpen,
   onClose,
   ticket,
@@ -27,16 +27,6 @@ export const UpdateTicketModal: React.FC<UpdateTicketModalProps> = ({
   const [priorityId, setPriorityId] = useState<number | string>(initialPriority);
   const [statusId, setStatusId] = useState<number | string>(initialStatus);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Sync state if ticket prop updates
-  React.useEffect(() => {
-    const cId = categories.find((c) => c.category_name === ticket.category_name)?.category_id || '';
-    const pId = priorities.find((p) => p.priority_name === ticket.priority_name)?.priority_id || '';
-    const sId = statuses.find((s) => s.status_name === ticket.status_name)?.status_id || '';
-    setCategoryId(cId);
-    setPriorityId(pId);
-    setStatusId(sId);
-  }, [ticket, categories, priorities, statuses]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,3 +85,7 @@ export const UpdateTicketModal: React.FC<UpdateTicketModalProps> = ({
     </Modal>
   );
 };
+
+export const UpdateTicketModal: React.FC<UpdateTicketModalProps> = (props) => (
+  props.isOpen ? <UpdateTicketModalForm key={props.ticket.ticket_id} {...props} /> : null
+);

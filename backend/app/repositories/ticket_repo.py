@@ -52,13 +52,17 @@ def get_all(
     status_id: int | None = None,
     category_id: int | None = None,
     priority_id: int | None = None,
-    search: str | None = None
+    search: str | None = None,
+    customer_id: uuid.UUID | None = None,
 ) -> tuple[list[Ticket], int]:
     """Get all tickets with optional filtering, pagination, and total count."""
     stmt = select(Ticket)
     count_stmt = select(func.count()).select_from(Ticket)
 
     # Apply filters
+    if customer_id is not None:
+        stmt = stmt.where(Ticket.customer_id == customer_id)
+        count_stmt = count_stmt.where(Ticket.customer_id == customer_id)
     if status_id is not None:
         stmt = stmt.where(Ticket.status_id == status_id)
         count_stmt = count_stmt.where(Ticket.status_id == status_id)
@@ -87,7 +91,7 @@ def get_all(
 
     total = db.scalar(count_stmt) or 0
 
-    stmt = stmt.offset(skip).limit(limit)
+    stmt = stmt.order_by(Ticket.created_at.desc(), Ticket.ticket_id.desc()).offset(skip).limit(limit)
     tickets = list(db.scalars(stmt).all())
 
     return tickets, total

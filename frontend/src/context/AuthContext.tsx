@@ -1,24 +1,7 @@
-import React, { createContext, useCallback, useEffect, useState } from 'react';
+import { AuthContext } from './authContextValue';
+import React, { useCallback, useEffect, useState } from 'react';
 import { authApi } from '../api';
 import type { LoginCredentials, RegisterCredentials, User, UserRole, ProfileUpdatePayload } from '../types';
-
-export interface AuthContextType {
-  user: User | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  login: (credentials: LoginCredentials) => Promise<User>;
-  register: (data: RegisterCredentials) => Promise<User>;
-  updateProfile: (data: ProfileUpdatePayload) => Promise<User>;
-  logout: () => Promise<void>;
-  refreshUser: () => Promise<User | null>;
-  hasRole: (roles: UserRole | UserRole[]) => boolean;
-  isCustomer: boolean;
-  isSupport: boolean;
-  isAdmin: boolean;
-  isStaff: boolean; // Support or Admin
-}
-
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -38,6 +21,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
+    // This effect synchronizes remote data and its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshUser();
   }, [refreshUser]);
 
@@ -69,14 +54,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateProfile = async (data: ProfileUpdatePayload): Promise<User> => {
-    setIsLoading(true);
-    try {
-      const updatedUser = await authApi.updateProfile(data);
-      setUser(updatedUser);
-      return updatedUser;
-    } finally {
-      setIsLoading(false);
-    }
+    const updatedUser = await authApi.updateProfile(data);
+    setUser(updatedUser);
+    return updatedUser;
   };
 
   const logout = async (): Promise<void> => {

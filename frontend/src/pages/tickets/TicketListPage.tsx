@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, RefreshCw, Inbox } from 'lucide-react';
 import { ticketApi } from '../../api';
@@ -15,6 +15,10 @@ export const TicketListPage: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [page, setPage] = useState(0);
+  const latestRequest = useRef(0);
+  const pageSize = 50;
+
   // Filter states
   const [search, setSearch] = useState('');
   const [statusId, setStatusId] = useState<number | undefined>(undefined);
@@ -25,10 +29,12 @@ export const TicketListPage: React.FC = () => {
   const debouncedSearch = useDebounce(search, 300);
 
   const fetchTickets = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     setIsLoading(true);
     try {
       const params: TicketFilterParams = {
-        limit: 50,
+        limit: pageSize,
+        skip: page * pageSize,
       };
       if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (statusId) params.status_id = statusId;
@@ -36,21 +42,26 @@ export const TicketListPage: React.FC = () => {
       if (categoryId) params.category_id = categoryId;
 
       const data = await ticketApi.getTickets(params);
+      if (requestId !== latestRequest.current) return;
       setTickets(data.tickets);
       setTotal(data.total);
     } catch (err: unknown) {
+      if (requestId !== latestRequest.current) return;
       const msg = err instanceof Error ? err.message : 'Failed to load tickets';
       error(msg);
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequest.current) setIsLoading(false);
     }
-  }, [debouncedSearch, statusId, priorityId, categoryId, error]);
+  }, [debouncedSearch, statusId, priorityId, categoryId, error, page]);
 
   useEffect(() => {
+    // This effect synchronizes remote data and its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTickets();
   }, [fetchTickets]);
 
   const handleResetFilters = () => {
+    setPage(0);
     setSearch('');
     setStatusId(undefined);
     setPriorityId(undefined);
@@ -100,13 +111,13 @@ export const TicketListPage: React.FC = () => {
       {/* 2. Modern Filter Toolbar */}
       <TicketFilters
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(value) => { setPage(0); setSearch(value); }}
         statusId={statusId}
-        onStatusChange={setStatusId}
+        onStatusChange={(value) => { setPage(0); setStatusId(value); }}
         priorityId={priorityId}
-        onPriorityChange={setPriorityId}
+        onPriorityChange={(value) => { setPage(0); setPriorityId(value); }}
         categoryId={categoryId}
-        onCategoryChange={setCategoryId}
+        onCategoryChange={(value) => { setPage(0); setCategoryId(value); }}
         onReset={handleResetFilters}
       />
 
@@ -154,6 +165,13 @@ export const TicketListPage: React.FC = () => {
             <TicketCard key={ticket.ticket_id} ticket={ticket} />
           ))}
         </div>
+      )}
+      {total > pageSize && (
+        <nav aria-label="Ticket pagination" className="flex items-center justify-center gap-4">
+          <button type="button" disabled={isLoading || page === 0} onClick={() => setPage(p => p - 1)} className="disabled:opacity-40">Previous</button>
+          <span>Page {page + 1} of {Math.ceil(total / pageSize)}</span>
+          <button type="button" disabled={isLoading || (page + 1) * pageSize >= total} onClick={() => setPage(p => p + 1)} className="disabled:opacity-40">Next</button>
+        </nav>
       )}
     </div>
   );

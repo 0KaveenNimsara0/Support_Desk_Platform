@@ -1,7 +1,7 @@
 export type UserRole = 'Customer' | 'Support' | 'Admin';
 
 export interface User {
-  user_id: number;
+  user_id: string;
   name: string;
   email: string;
   role_name: UserRole;
@@ -21,7 +21,7 @@ export interface RegisterCredentials {
   password: string;
 }
 
-export interface AuthResponse extends User {}
+export type AuthResponse = User;
 
 export interface ProfileUpdatePayload {
   name?: string;

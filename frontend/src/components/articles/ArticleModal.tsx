@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import type { ArticleCreatePayload, ArticleUpdatePayload, KnowledgeArticle } from '../../types';
 import { useLookup } from '../../hooks';
 import { Input, Modal, Textarea } from '../common';
@@ -12,7 +12,7 @@ interface ArticleModalProps {
   initialData?: KnowledgeArticle | null;
 }
 
-export const ArticleModal: React.FC<ArticleModalProps> = ({
+const ArticleModalForm: React.FC<ArticleModalProps> = ({
   isOpen,
   onClose,
   article,
@@ -22,29 +22,13 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
   const { tags } = useLookup();
   const currentArticle = article || initialData;
 
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
+  const [title, setTitle] = useState(currentArticle?.title ?? '');
+  const [content, setContent] = useState(currentArticle?.content ?? '');
+  const [selectedTagIds, setSelectedTagIds] = useState<number[]>(() => tags.filter(t => currentArticle?.tags?.includes(t.tag_name)).map(t => t.tag_id));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ title?: string; content?: string }>({});
 
   const isEditing = Boolean(currentArticle);
-
-  useEffect(() => {
-    if (currentArticle) {
-      setTitle(currentArticle.title);
-      setContent(currentArticle.content);
-      const matchingTagIds = tags
-        .filter((t) => currentArticle.tags?.includes(t.tag_name))
-        .map((t) => t.tag_id);
-      setSelectedTagIds(matchingTagIds);
-    } else {
-      setTitle('');
-      setContent('');
-      setSelectedTagIds([]);
-    }
-    setErrors({});
-  }, [currentArticle, tags, isOpen]);
 
   const toggleTag = (tagId: number) => {
     setSelectedTagIds((prev) =>
@@ -167,3 +151,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
     </Modal>
   );
 };
+
+export const ArticleModal: React.FC<ArticleModalProps> = (props) => (
+  props.isOpen ? <ArticleModalForm key={(props.article || props.initialData)?.article_id ?? "new"} {...props} /> : null
+);

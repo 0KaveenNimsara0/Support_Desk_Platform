@@ -1,7 +1,7 @@
 """HTTP transport and response decoding for the configured AI provider."""
+from app.core.errors import InternalFailure, ServiceUnavailable, UpstreamFailure
 import json
 import httpx
-from fastapi import HTTPException, status
 from app.core.config import settings
 
 
@@ -11,9 +11,7 @@ def call_ai_api(prompt: str, json_mode: bool = True) -> dict:
     Handles network errors, timeouts, and non-JSON responses gracefully.
     """
     if not settings.AI_API_KEY or settings.AI_API_KEY == "your_openai_api_key":
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI service not configured. Set AI_API_KEY in .env",
+        raise ServiceUnavailable(detail="AI service not configured. Set AI_API_KEY in .env",
         )
 
     headers = {
@@ -39,30 +37,20 @@ def call_ai_api(prompt: str, json_mode: bool = True) -> dict:
                 return json.loads(content)
             return {"content": content}
     except httpx.TimeoutException:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI service timeout - try again later",
+        raise ServiceUnavailable(detail="AI service timeout - try again later",
         )
     except (json.JSONDecodeError, KeyError, IndexError):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Invalid response from AI service",
+        raise InternalFailure(detail="Invalid response from AI service",
         )
     except httpx.HTTPStatusError as e:
         error_msg = e.response.text[:200] if e.response else str(e)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"AI service error ({e.response.status_code}): {error_msg}",
+        raise UpstreamFailure(detail=f"AI service error ({e.response.status_code}): {error_msg}",
         )
     except httpx.HTTPError as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"AI service connection error: {str(e)}",
+        raise UpstreamFailure(detail=f"AI service connection error: {str(e)}",
         )
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Unexpected AI error: {str(e)}",
+        raise InternalFailure(detail=f"Unexpected AI error: {str(e)}",
         )
 
 

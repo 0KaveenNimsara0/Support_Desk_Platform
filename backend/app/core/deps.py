@@ -7,6 +7,7 @@ from jwt.exceptions import InvalidTokenError
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
+from app.repositories import user_repo
 
 
 def get_token_from_cookie(request: Request) -> str:
@@ -38,7 +39,7 @@ def get_current_user(
     except (InvalidTokenError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid token")
 
-    user = db.query(User).filter(User.user_id == user_id).first()
+    user = user_repo.get_by_id(db, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     if not user.is_active:

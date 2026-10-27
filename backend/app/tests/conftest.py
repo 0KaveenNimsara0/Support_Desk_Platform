@@ -1,3 +1,14 @@
+# Isolate tests from developer credentials, live databases and paid AI providers.
+import os
+os.environ.update({
+    "DATABASE_URL": "sqlite:///:memory:",
+    "JWT_SECRET": "test-only-signing-key-not-for-production-12345",
+    "COOKIE_SECURE": "false",
+    "COOKIE_SAMESITE": "lax",
+    "AI_API_KEY": "",
+    "AI_BASE_URL": "",
+})
+
 import pytest
 from sqlalchemy import create_engine, BigInteger, Integer
 from sqlalchemy.orm import sessionmaker

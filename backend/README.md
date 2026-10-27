@@ -322,3 +322,24 @@ Help information, article lists, health checks, and success messages have explic
 
 
 Layer audit: DTOs in `app/schemas` contain field definitions and validation constraints only. Model conversion lives in `app/mappers`; external AI HTTP calls live in `app/integrations`. Services own publication defaults, AI context limits, access decisions, and workflow orchestration. Repositories own query filters, relationship loading, persistence, and transaction handling. Route authentication dependencies and cookie transport are HTTP responsibilities.
+
+
+## Layer boundaries and transactions
+
+Routes own HTTP handling and authentication dependencies. Services orchestrate
+use cases and raise framework-independent errors from `core/errors.py`.
+`core/error_handlers.py` maps them to HTTP status codes and the existing `detail`
+response format. Authentication resolves users through `user_repo`.
+
+Public write use cases use `@transactional` from `db/unit_of_work.py`. Repositories
+flush changes to obtain IDs and database defaults, but do not commit or roll back
+the whole transaction. The outermost use case commits after response DTO creation;
+failures roll back all writes in that operation. Lower-level service helpers and
+repository writes must run inside a transactional use case or an explicitly
+managed transaction. Each request receives its own SQLAlchemy session.
+
+Ticket list repositories preload messages and senders to preserve the response
+contract without additional queries during mapping. Tests enforce layer boundaries,
+atomic rollback, nested commits, and query-free list mapping. Services still use
+SQLAlchemy sessions and models; this is a layered application, not a persistence-
+independent domain architecture.

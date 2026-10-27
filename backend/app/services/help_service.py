@@ -1,5 +1,6 @@
 """Help-center business rules and diagnostics."""
-from fastapi import HTTPException
+from app.db.unit_of_work import transactional
+from app.core.errors import NotFound
 from sqlalchemy.orm import Session
 from app.schemas.common_schema import MessageResponse
 from app.core.config import settings
@@ -47,6 +48,7 @@ def get_info(db: Session) -> HelpInfoOut:
     return HelpInfoOut.model_validate(payload)
 
 
+@transactional
 def create_faq(db: Session, data: HelpFaqCreate) -> HelpFaqOut:
     values = data.model_dump()
     for field in ("category", "question", "answer"):
@@ -59,10 +61,11 @@ def create_faq(db: Session, data: HelpFaqCreate) -> HelpFaqOut:
 def _get_faq(db: Session, faq_id: int):
     faq = help_repo.get_by_id(db, faq_id)
     if faq is None:
-        raise HTTPException(status_code=404, detail="FAQ entry not found")
+        raise NotFound(detail="FAQ entry not found")
     return faq
 
 
+@transactional
 def update_faq(db: Session, faq_id: int, data: HelpFaqUpdate) -> HelpFaqOut:
     faq = _get_faq(db, faq_id)
     values = data.model_dump(exclude_none=True, exclude_unset=True)
@@ -72,6 +75,7 @@ def update_faq(db: Session, faq_id: int, data: HelpFaqUpdate) -> HelpFaqOut:
     return HelpFaqOut.model_validate(help_repo.update(db, faq, values))
 
 
+@transactional
 def delete_faq(db: Session, faq_id: int) -> MessageResponse:
     help_repo.delete(db, _get_faq(db, faq_id))
     return MessageResponse(message="FAQ deleted successfully")

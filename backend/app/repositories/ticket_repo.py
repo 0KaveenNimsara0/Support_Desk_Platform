@@ -27,7 +27,7 @@ def create(
         status_id=status_id
     )
     db.add(new_ticket)
-    db.commit()
+    db.flush()
     db.refresh(new_ticket)
     return new_ticket
 
@@ -86,7 +86,8 @@ def get_all(
         joinedload(Ticket.category),
         joinedload(Ticket.priority),
         joinedload(Ticket.status),
-        joinedload(Ticket.assigned_agent)
+        joinedload(Ticket.assigned_agent),
+        selectinload(Ticket.messages).joinedload(TicketMessage.sender)
     )
 
     total = db.scalar(count_stmt) or 0
@@ -111,10 +112,12 @@ def get_by_customer(
     count_stmt = select(func.count()).select_from(Ticket).where(Ticket.customer_id == customer_id)
 
     stmt = stmt.options(
+        joinedload(Ticket.customer),
         joinedload(Ticket.category),
         joinedload(Ticket.priority),
         joinedload(Ticket.status),
-        joinedload(Ticket.assigned_agent)
+        joinedload(Ticket.assigned_agent),
+        selectinload(Ticket.messages).joinedload(TicketMessage.sender)
     )
 
     total = db.scalar(count_stmt) or 0
@@ -132,6 +135,6 @@ def update(db: Session, ticket: Ticket, **fields: Any) -> Ticket:
         if hasattr(ticket, key):
             setattr(ticket, key, value)
 
-    db.commit()
+    db.flush()
     db.refresh(ticket)
     return ticket

@@ -43,9 +43,14 @@ def test_copilot_exchange_rolls_back_on_commit_failure(db_session, monkeypatch):
     def fail_commit():
         raise SQLAlchemyError("database unavailable")
 
+    from app.schemas.ai_chat_schema import AIChatRequest
+    monkeypatch.setattr(copilot_service, "_generate_ai_reply", lambda text: "Reply")
     monkeypatch.setattr(db_session, "commit", fail_commit)
     with pytest.raises(SQLAlchemyError):
-        ai_chat_repo.create_exchange(db_session, uuid4(), "session", "Question", "Reply")
+        copilot_service.chat(
+            db_session, type("Actor", (), {"user_id": uuid4()})(),
+            AIChatRequest(message="Question", session_id="session"),
+        )
     assert not db_session.new
     assert db_session.query(AIChatMessage).count() == 0
 

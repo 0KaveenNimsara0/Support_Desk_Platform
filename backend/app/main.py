@@ -24,6 +24,11 @@ app = FastAPI(
     version="1.0.0",
 )
 
+from app.core.errors import ApplicationError
+from app.core.error_handlers import application_error_handler
+
+app.add_exception_handler(ApplicationError, application_error_handler)
+
 # Configure CORS - allow the frontend to interact with the backend
 # credentials=True is required for HttpOnly cookies to work cross-origin
 app.add_middleware(

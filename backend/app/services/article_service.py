@@ -2,10 +2,10 @@
 Article Service - Business logic for Knowledge Base articles.
 Provides CRUD operations and keyword search for contextual draft replies.
 """
-
+from app.db.unit_of_work import transactional
+from app.core.errors import NotFound
 from sqlalchemy.orm import Session
 from app.schemas.common_schema import MessageResponse
-from fastapi import HTTPException, status
 from app.repositories import article_repo
 from app.models.knowledge_article import KnowledgeArticle
 from app.models.user import User
@@ -47,9 +47,7 @@ def get_article(db: Session, article_id: int) -> KnowledgeArticle:
     """
     article = article_repo.get_by_id(db, article_id)
     if not article:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Article not found",
+        raise NotFound(detail="Article not found",
         )
     return article
 
@@ -62,9 +60,7 @@ def update_article(
     """
     article = article_repo.get_by_id(db, article_id)
     if not article:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Article not found",
+        raise NotFound(detail="Article not found",
         )
 
     return article_repo.update(
@@ -76,20 +72,20 @@ def update_article(
     )
 
 
+@transactional
 def delete_article(db: Session, article_id: int, user: User) -> MessageResponse:
     """
     Delete a Knowledge Base article (Support/Admin only).
     """
     article = article_repo.get_by_id(db, article_id)
     if not article:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Article not found",
+        raise NotFound(detail="Article not found",
         )
     article_repo.delete(db, article)
     return MessageResponse(message="Article deleted successfully")
 
 
+@transactional
 def publish_article(db: Session, user: User, data: ArticleCreate) -> ArticleOut:
     return to_article_dto(create_article(db, user, **data.model_dump()))
 
@@ -104,5 +100,6 @@ def search_articles(db: Session, *, skip: int = 0, limit: int = 50,
     return ArticleListOut(articles=[to_article_dto(article) for article in articles], total=total)
 
 
+@transactional
 def edit_article(db: Session, article_id: int, user: User, data: ArticleUpdate) -> ArticleOut:
     return to_article_dto(update_article(db, article_id, user, data.model_dump(exclude_unset=True)))

@@ -29,3 +29,27 @@ def test_repositories_do_not_depend_on_http_or_application_layers():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.ImportFrom):
                 assert not (node.module or "").startswith(("fastapi", "app.services", "app.schemas", "app.routes", "app.mappers")), path
+
+
+def test_services_and_integrations_are_http_independent():
+    for folder in ("services", "integrations"):
+        for path in (APP / folder).glob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.ImportFrom):
+                    assert not (node.module or "").startswith(("fastapi", "starlette")), path
+                if isinstance(node, ast.Import):
+                    assert not any(a.name.startswith(("fastapi", "starlette")) for a in node.names), path
+
+
+def test_auth_dependencies_do_not_query_database():
+    tree = ast.parse((APP / "core/deps.py").read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            assert node.func.attr not in {"query", "execute", "scalars", "scalar"}, node.lineno
+
+
+def test_repositories_do_not_end_transactions():
+    for path in (APP / "repositories").glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                assert node.func.attr not in {"commit", "rollback"}, path

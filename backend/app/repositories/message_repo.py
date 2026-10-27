@@ -20,7 +20,7 @@ def create(
         message=message
     )
     db.add(new_message)
-    db.commit()
+    db.flush()
     db.refresh(new_message)
     return new_message
 

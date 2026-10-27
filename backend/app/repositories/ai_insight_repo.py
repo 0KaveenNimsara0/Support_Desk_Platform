@@ -17,7 +17,7 @@ def create(db: Session, ticket_id: int, summary: str | None = None, suggested_ca
         model_name=model_name
     )
     db.add(insight)
-    db.commit()
+    db.flush()
     db.refresh(insight)
     return insight
 

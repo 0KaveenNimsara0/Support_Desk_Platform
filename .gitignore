@@ -46,3 +46,9 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Browser test artifacts
+frontend/cypress/screenshots/
+frontend/cypress/videos/
+frontend/test-results/
+backend/test-results/

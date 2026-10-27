@@ -1,6 +1,7 @@
 """Copilot orchestration and conversation presentation."""
+from app.db.unit_of_work import transactional
+from app.core.errors import NotFound
 import uuid
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.schemas.common_schema import MessageResponse
 from app.integrations.ai_client import try_copilot_reply
@@ -9,6 +10,7 @@ from app.schemas.ai_chat_schema import AIChatRequest, AIChatResponse, AIChatSess
 from app.models.user import User
 
 
+@transactional
 def chat(db: Session, user: User, request: AIChatRequest) -> AIChatResponse:
     session_id = request.session_id or str(uuid.uuid4())
     user_text = request.message.strip()
@@ -34,9 +36,10 @@ def get_history(db: Session, user: User) -> list[AIChatSessionOut]:
     return sorted(results, key=lambda s: s.created_at, reverse=True)
 
 
+@transactional
 def delete_session(db: Session, user: User, session_id: str) -> MessageResponse:
     if not ai_chat_repo.delete_session(db, user.user_id, session_id):
-        raise HTTPException(status_code=404, detail="Conversation session not found")
+        raise NotFound(detail="Conversation session not found")
     return MessageResponse(message="Conversation session deleted successfully")
 
 

@@ -3,9 +3,9 @@ AI Service - AI-assisted ticket analysis and draft reply generation.
 Uses backend-driven calls to an OpenAI-compatible API with strict schema validation.
 AI recommendations are advisory and require human agent approval before taking effect.
 """
-
+from app.db.unit_of_work import transactional
+from app.core.errors import ApplicationError, NotFound, ServiceUnavailable
 from sqlalchemy.orm import Session
-from fastapi import HTTPException, status
 from app.core.config import settings
 from app.integrations.ai_client import call_ai_api as _call_ai_api
 from app.repositories import (
@@ -20,6 +20,7 @@ from app.schemas.ai_schema import AIAnalyzeOut, AIDraftReplyOut
 from app.mappers.response_mapper import to_analyze_dto, to_draft_reply_dto
 
 
+@transactional
 def analyze_ticket(db: Session, ticket_id: int) -> AIAnalyzeOut:
     """
     Analyze a ticket using AI: extracts a summary, suggests category/priority,
@@ -28,8 +29,7 @@ def analyze_ticket(db: Session, ticket_id: int) -> AIAnalyzeOut:
     """
     ticket = ticket_repo.get_by_id(db, ticket_id)
     if not ticket:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found"
+        raise NotFound(detail="Ticket not found"
         )
 
     # Fetch valid category and priority names from database
@@ -63,12 +63,10 @@ Return JSON with these fields:
 
     try:
         ai_response = _call_ai_api(prompt, json_mode=True)
-    except HTTPException:
+    except ApplicationError:
         raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"AI service error: {str(e)}"
+        raise ServiceUnavailable(detail=f"AI service error: {str(e)}"
         )
 
     # Validate AI output against actual DB values
@@ -103,6 +101,7 @@ Return JSON with these fields:
     return to_analyze_dto(insight)
 
 
+@transactional
 def draft_reply(db: Session, ticket_id: int) -> AIDraftReplyOut:
     """
     Generate an AI draft reply using relevant Knowledge Base articles as context.
@@ -110,8 +109,7 @@ def draft_reply(db: Session, ticket_id: int) -> AIDraftReplyOut:
     """
     ticket = ticket_repo.get_by_id(db, ticket_id)
     if not ticket:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found"
+        raise NotFound(detail="Ticket not found"
         )
 
     # Find relevant Knowledge Base articles using ticket keywords
@@ -146,12 +144,10 @@ Return JSON with:
 
     try:
         ai_response = _call_ai_api(prompt, json_mode=True)
-    except HTTPException:
+    except ApplicationError:
         raise
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"AI service error: {str(e)}"
+        raise ServiceUnavailable(detail=f"AI service error: {str(e)}"
         )
 
     # Save the draft reply as an insight

@@ -27,7 +27,7 @@ def create(
         new_article.tags = list(tags)
 
     db.add(new_article)
-    db.commit()
+    db.flush()
     db.refresh(new_article)
     return new_article
 
@@ -92,7 +92,7 @@ def update(
         tags = db.scalars(select(Tag).where(Tag.tag_id.in_(tag_ids))).all()
         article.tags = list(tags)
 
-    db.commit()
+    db.flush()
     db.refresh(article)
     return article
 
@@ -100,7 +100,7 @@ def update(
 def delete(db: Session, article: KnowledgeArticle) -> None:
     """Delete a knowledge article."""
     db.delete(article)
-    db.commit()
+    db.flush()
 
 
 def search_by_keywords(db: Session, keywords: list[str], *, limit: int) -> list[KnowledgeArticle]:

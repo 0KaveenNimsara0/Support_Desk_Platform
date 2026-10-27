@@ -6,7 +6,11 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'cypress/screenshots', 'cypress/videos']),
+  {
+    files: ['cypress/**/*.js', 'cypress.config.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node, ...globals.mocha, cy: 'readonly', Cypress: 'readonly', expect: 'readonly' } },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

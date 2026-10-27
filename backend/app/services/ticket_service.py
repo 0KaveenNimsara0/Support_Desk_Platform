@@ -2,10 +2,10 @@
 Ticket Service - Business logic for ticket CRUD operations.
 Enforces role-based data isolation and validates ticket status/category/priority references.
 """
-
+from app.db.unit_of_work import transactional
+from app.core.errors import AccessDenied, InternalFailure, InvalidInput, NotFound
 import uuid
 from sqlalchemy.orm import Session
-from fastapi import HTTPException, status
 from app.repositories import ticket_repo, category_repo, priority_repo, status_repo, user_repo
 from app.models.tickets import Ticket
 from app.models.user import User
@@ -27,24 +27,18 @@ def create_ticket(
     """
     # Validate category exists
     if not category_repo.get_by_id(db, category_id):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid category ID",
+        raise InvalidInput(detail="Invalid category ID",
         )
 
     # Validate priority exists
     if not priority_repo.get_by_id(db, priority_id):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid priority ID",
+        raise InvalidInput(detail="Invalid priority ID",
         )
 
     # Every new ticket starts as 'Open'
     open_status = status_repo.get_by_name(db, "Open")
     if not open_status:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Default 'Open' status not found. Run the seed script.",
+        raise InternalFailure(detail="Default 'Open' status not found. Run the seed script.",
         )
 
     return ticket_repo.create(
@@ -65,16 +59,12 @@ def get_ticket(db: Session, ticket_id: int, user: User) -> Ticket:
     """
     ticket = ticket_repo.get_by_id(db, ticket_id)
     if not ticket:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Ticket not found",
+        raise NotFound(detail="Ticket not found",
         )
 
     # Customers can only view their own tickets
     if user.role.role_name == "Customer" and ticket.customer_id != user.user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to view this ticket",
+        raise AccessDenied(detail="Not authorized to view this ticket",
         )
 
     return ticket
@@ -117,36 +107,35 @@ def update_ticket(
     """
     ticket = ticket_repo.get_by_id(db, ticket_id)
     if not ticket:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Ticket not found",
+        raise NotFound(detail="Ticket not found",
         )
 
     # Validate referenced IDs if they are being updated
     for field in ("category_id", "priority_id", "status_id"):
         if field in updates and updates[field] is None:
-            raise HTTPException(status_code=400, detail=f"{field} cannot be null")
+            raise InvalidInput(detail=f"{field} cannot be null")
 
     if updates.get("assigned_to") is not None:
         agent = user_repo.get_by_id(db, updates["assigned_to"])
         if not agent or not agent.is_active or agent.role.role_name not in ("Support", "Admin"):
-            raise HTTPException(status_code=400, detail="Assignee must be an active support or admin user")
+            raise InvalidInput(detail="Assignee must be an active support or admin user")
 
     if "category_id" in updates and updates["category_id"] is not None:
         if not category_repo.get_by_id(db, updates["category_id"]):
-            raise HTTPException(status_code=400, detail="Invalid category ID")
+            raise InvalidInput(detail="Invalid category ID")
 
     if "priority_id" in updates and updates["priority_id"] is not None:
         if not priority_repo.get_by_id(db, updates["priority_id"]):
-            raise HTTPException(status_code=400, detail="Invalid priority ID")
+            raise InvalidInput(detail="Invalid priority ID")
 
     if "status_id" in updates and updates["status_id"] is not None:
         if not status_repo.get_by_id(db, updates["status_id"]):
-            raise HTTPException(status_code=400, detail="Invalid status ID")
+            raise InvalidInput(detail="Invalid status ID")
 
     return ticket_repo.update(db, ticket, **updates)
 
 
+@transactional
 def submit_ticket(db: Session, user: User, data: TicketCreate) -> TicketOut:
     return to_ticket_dto(create_ticket(db, customer_id=user.user_id, **data.model_dump()))
 
@@ -163,5 +152,6 @@ def search_tickets(db: Session, user: User, *, skip: int = 0, limit: int = 50,
     return TicketListOut(tickets=[to_ticket_dto(ticket) for ticket in tickets], total=total)
 
 
+@transactional
 def edit_ticket(db: Session, ticket_id: int, user: User, data: TicketUpdate) -> TicketOut:
     return to_ticket_dto(update_ticket(db, ticket_id, user, data.model_dump(exclude_unset=True)))

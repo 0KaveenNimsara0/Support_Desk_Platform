@@ -8,13 +8,9 @@ from app.models.ai_chat import AIChatMessage
 def create_exchange(db: Session, user_id: UUID, session_id: str, message: str, reply: str) -> AIChatMessage:
     user_message = AIChatMessage(user_id=user_id, session_id=session_id, role="user", content=message)
     assistant = AIChatMessage(user_id=user_id, session_id=session_id, role="assistant", content=reply)
-    try:
-        db.add_all([user_message, assistant])
-        db.commit()
-        db.refresh(assistant)
-    except Exception:
-        db.rollback()
-        raise
+    db.add_all([user_message, assistant])
+    db.flush()
+    db.refresh(assistant)
     return assistant
 
 
@@ -26,5 +22,5 @@ def get_by_user(db: Session, user_id: UUID) -> list[AIChatMessage]:
 def delete_session(db: Session, user_id: UUID, session_id: str) -> int:
     result = db.execute(delete(AIChatMessage).where(
         AIChatMessage.user_id == user_id, AIChatMessage.session_id == session_id))
-    db.commit()
+    db.flush()
     return result.rowcount

@@ -38,7 +38,7 @@ def create(
         role_id=role_id
     )
     db.add(new_user)
-    db.commit()
+    db.flush()
     db.refresh(new_user)
     return new_user
 
@@ -54,6 +54,6 @@ def update(db: Session, user: User, updates: dict) -> User:
     for field, value in updates.items():
         if hasattr(user, field):
             setattr(user, field, value)
-    db.commit()
+    db.flush()
     db.refresh(user)
     return user

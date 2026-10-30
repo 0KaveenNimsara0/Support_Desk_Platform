@@ -215,6 +215,16 @@ The platform uses **JSON Web Tokens (JWT)** generated via `python-jose` with cry
    ```
    The application will be accessible at `http://localhost:5173`.
 
+### Start Both Servers
+
+After completing the backend and frontend setup above, run this from the project root to start both development servers:
+
+```bash
+python start.py
+```
+
+Open `http://localhost:5173` for the frontend or `http://localhost:8000/docs` for the backend API. Press `Ctrl+C` to stop both servers.
+
 ---
 
 ## 👥 Seeded Reviewer Test Accounts

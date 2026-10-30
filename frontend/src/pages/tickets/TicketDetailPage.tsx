@@ -108,7 +108,7 @@ export const TicketDetailPage: React.FC = () => {
   const priorityStyle = getPriorityStyle(ticket.priority_name);
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="w-full min-w-0 space-y-6">
       {/* Top Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Link

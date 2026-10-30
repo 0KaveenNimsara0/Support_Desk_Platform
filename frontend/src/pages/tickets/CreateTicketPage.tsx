@@ -62,7 +62,7 @@ export const CreateTicketPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       {/* Back button */}
       <div>
         <Link
@@ -77,7 +77,7 @@ export const CreateTicketPage: React.FC = () => {
       </div>
 
       {/* Form Card */}
-      <div className="bg-white rounded-3xl border border-slate-100 p-8 sm:p-10 shadow-xs space-y-6">
+      <div className="bg-white rounded-3xl border border-slate-100 p-5 sm:p-8 lg:p-10 shadow-xs space-y-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] tracking-tight">
             Create Support Ticket
@@ -165,14 +165,14 @@ export const CreateTicketPage: React.FC = () => {
               Detailed Description <span className="text-rose-500">*</span>
             </label>
             <textarea
-              rows={5}
+              rows={8}
               placeholder="Provide complete steps, error messages or context to help us resolve quickly..."
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
                 if (errors.description) setErrors((prev) => ({ ...prev, description: undefined }));
               }}
-              className="w-full p-4 text-xs sm:text-sm rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all"
+              className="w-full min-h-48 resize-y p-4 text-xs sm:text-sm rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all"
             />
             {errors.description && (
               <p className="text-xs text-rose-600 font-medium pl-2">{errors.description}</p>

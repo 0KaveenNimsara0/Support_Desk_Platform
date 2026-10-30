@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 from app.schemas.common_schema import MessageResponse
 from app.integrations.ai_client import try_copilot_reply
 from app.repositories import ai_chat_repo
-from app.schemas.ai_chat_schema import AIChatRequest, AIChatResponse, AIChatSessionOut, AIChatMessageOut
+from app.schemas.ai_chat_schema import AIChatRequest, AIChatResponse, AIChatSessionOut
 from app.models.user import User
+from app.mappers.copilot_mapper import to_chat_history
 
 
 @transactional
@@ -20,21 +21,7 @@ def chat(db: Session, user: User, request: AIChatRequest) -> AIChatResponse:
 
 
 def get_history(db: Session, user: User) -> list[AIChatSessionOut]:
-    sessions = {}
-    for record in ai_chat_repo.get_by_user(db, user.user_id):
-        sessions.setdefault(record.session_id, []).append(record)
-    results = []
-    for session_id, messages in sessions.items():
-        first = next((m for m in messages if m.role == "user"), messages[0])
-        results.append(AIChatSessionOut(
-            session_id=session_id,
-            title=first.content[:40] + ("..." if len(first.content) > 40 else ""),
-            last_message=messages[-1].content[:60],
-            created_at=messages[0].created_at,
-            messages=[AIChatMessageOut.model_validate(m) for m in messages],
-        ))
-    return sorted(results, key=lambda s: s.created_at, reverse=True)
-
+    return to_chat_history(ai_chat_repo.get_by_user(db, user.user_id))
 
 @transactional
 def delete_session(db: Session, user: User, session_id: str) -> MessageResponse:

@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.models.help_faq import HelpFaq
 from app.repositories import help_repo, ai_chat_repo
 from app.services import copilot_service
+from app.db import health
 
 
 def test_conversation_history_is_user_scoped(client, seed_data, register_and_login, monkeypatch):
@@ -29,7 +30,7 @@ def test_help_excludes_unpublished_faqs(client, db_session):
 
 
 def test_help_reports_database_failure(client, monkeypatch):
-    monkeypatch.setattr(help_repo, "is_available", lambda db: False)
+    monkeypatch.setattr(health, "is_available", lambda db: False)
     response = client.get("/api/help/info")
     assert response.status_code == 200
     assert response.json()["system_status"]["database_status"] == "degraded"

@@ -108,23 +108,7 @@ def get_by_customer(
     if isinstance(customer_id, str):
         customer_id = uuid.UUID(customer_id)
 
-    stmt = select(Ticket).where(Ticket.customer_id == customer_id)
-    count_stmt = select(func.count()).select_from(Ticket).where(Ticket.customer_id == customer_id)
-
-    stmt = stmt.options(
-        joinedload(Ticket.customer),
-        joinedload(Ticket.category),
-        joinedload(Ticket.priority),
-        joinedload(Ticket.status),
-        joinedload(Ticket.assigned_agent),
-        selectinload(Ticket.messages).joinedload(TicketMessage.sender)
-    )
-
-    total = db.scalar(count_stmt) or 0
-    stmt = stmt.offset(skip).limit(limit)
-    tickets = list(db.scalars(stmt).all())
-
-    return tickets, total
+    return get_all(db, customer_id=customer_id, skip=skip, limit=limit)
 
 
 def update(db: Session, ticket: Ticket, **fields: Any) -> Ticket:

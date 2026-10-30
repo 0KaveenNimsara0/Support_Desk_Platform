@@ -1,17 +1,7 @@
-"""FAQ persistence and database availability probe."""
-from sqlalchemy import select, text
-from sqlalchemy.exc import SQLAlchemyError
+"""FAQ persistence."""
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.models.help_faq import HelpFaq
-
-
-def is_available(db: Session) -> bool:
-    try:
-        with db.begin_nested():
-            db.execute(text("SELECT 1"))
-        return True
-    except SQLAlchemyError:
-        return False
 
 
 def get_published(db: Session) -> list[HelpFaq]:

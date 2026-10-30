@@ -1,6 +1,6 @@
 import uuid
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.models import User
 
 
@@ -11,13 +11,13 @@ def get_by_id(db: Session, user_id: uuid.UUID | str) -> User | None:
             user_id = uuid.UUID(user_id)
         except ValueError:
             return None
-    stmt = select(User).where(User.user_id == user_id)
+    stmt = select(User).options(joinedload(User.role)).where(User.user_id == user_id)
     return db.scalars(stmt).first()
 
 
 def get_by_email(db: Session, email: str) -> User | None:
     """Retrieve a user by their email address."""
-    stmt = select(User).where(User.email == email)
+    stmt = select(User).options(joinedload(User.role)).where(User.email == email)
     return db.scalars(stmt).first()
 
 
@@ -45,12 +45,12 @@ def create(
 
 def get_all(db: Session, skip: int = 0, limit: int = 100) -> list[User]:
     """Get a list of users with pagination."""
-    stmt = select(User).offset(skip).limit(limit)
+    stmt = select(User).options(joinedload(User.role)).offset(skip).limit(limit)
     return list(db.scalars(stmt).all())
 
 
 def update(db: Session, user: User, updates: dict) -> User:
-    """Update fields on a user model instance and commit."""
+    """Update fields and flush; the application owns the transaction."""
     for field, value in updates.items():
         if hasattr(user, field):
             setattr(user, field, value)

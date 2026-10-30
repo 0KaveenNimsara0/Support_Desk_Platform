@@ -53,3 +53,22 @@ def test_repositories_do_not_end_transactions():
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
                 assert node.func.attr not in {"commit", "rollback"}, path
+
+
+def test_transport_and_mappers_cannot_bypass_services():
+    rules = {
+        "routes": ("app.repositories", "app.integrations", "app.mappers"),
+        "mappers": ("app.repositories", "app.services", "app.routes", "app.db", "fastapi"),
+    }
+    for folder, forbidden in rules.items():
+        for path in (APP / folder).glob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                names = []
+                if isinstance(node, ast.Import):
+                    names = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    names = [node.module or ""]
+                    names.extend(f"{node.module}.{alias.name}" for alias in node.names)
+                assert not any(name.startswith(forbidden) for name in names), path
+    source = (APP / "core/deps.py").read_text(encoding="utf-8")
+    assert "app.repositories" not in source

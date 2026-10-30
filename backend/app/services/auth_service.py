@@ -125,3 +125,21 @@ def get_profile(user: User) -> UserOut:
 @transactional
 def edit_profile(db: Session, user: User, data: ProfileUpdate) -> UserOut:
     return to_user_dto(update_profile(db, user, **data.model_dump()))
+
+
+def resolve_session_user(db: Session, token: str) -> User:
+    """Resolve an authenticated actor independently of cookies or HTTP requests."""
+    from jwt.exceptions import InvalidTokenError
+    from app.core.security import decode_access_token
+    from app.core.errors import NotFound
+
+    try:
+        subject = decode_access_token(token)
+    except InvalidTokenError as exc:
+        raise AuthenticationFailed(detail="Invalid token") from exc
+    user = user_repo.get_by_id(db, subject)
+    if user is None:
+        raise NotFound(detail="User not found")
+    if not user.is_active:
+        raise InvalidInput(detail="Inactive user")
+    return user

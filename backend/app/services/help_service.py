@@ -5,29 +5,15 @@ from sqlalchemy.orm import Session
 from app.schemas.common_schema import MessageResponse
 from app.core.config import settings
 from app.repositories import help_repo
+from app.db import health
+from app.mappers.help_mapper import to_faq_categories
 from app.schemas.help_schema import HelpFaqCreate, HelpFaqUpdate, HelpFaqOut, HelpInfoOut
 
 
 def get_info(db: Session) -> HelpInfoOut:
-    db_status = "operational" if help_repo.is_available(db) else "degraded"
+    db_status = "operational" if health.is_available(db) else "degraded"
     ai_status = "operational" if settings.AI_API_KEY else "disabled"
     faqs = help_repo.get_published(db) if db_status == "operational" else []
-    categories_map: dict[str, list[dict]] = {}
-    for f in faqs:
-        if f.category not in categories_map:
-            categories_map[f.category] = []
-        categories_map[f.category].append({
-            "faq_id": f.faq_id,
-            "q": f.question,
-            "a": f.answer,
-            "order_index": f.order_index,
-            "created_at": f.created_at,
-        })
-
-    faq_categories = [
-        {"category": cat, "questions": q_list}
-        for cat, q_list in categories_map.items()
-    ]
 
     payload = {
         "system_status": {
@@ -43,7 +29,7 @@ def get_info(db: Session) -> HelpInfoOut:
             "hours": "24/7 AI Automated Triage • Live Agent Support 8:00 AM - 6:00 PM EST",
             "sla": "Under 15 minutes for critical incidents",
         },
-        "faq_categories": faq_categories,
+        "faq_categories": to_faq_categories(faqs),
     }
     return HelpInfoOut.model_validate(payload)
 

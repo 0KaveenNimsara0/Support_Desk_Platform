@@ -34,3 +34,18 @@ def create_access_token(subject: str | int) -> str:
     to_encode = {"exp": expire, "sub": str(subject)}
     encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET, algorithm="HS256")
     return encoded_jwt
+
+
+def decode_access_token(token: str) -> str:
+    """Verify the signed token and return its subject; reject malformed subjects."""
+    from uuid import UUID
+    from jwt.exceptions import InvalidTokenError
+
+    payload = jwt.decode(token, settings.JWT_SECRET, algorithms=["HS256"])
+    subject = payload.get("sub")
+    try:
+        if not isinstance(subject, str):
+            raise ValueError("Missing subject")
+        return str(UUID(subject))
+    except ValueError as exc:
+        raise InvalidTokenError("Invalid subject") from exc

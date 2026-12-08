@@ -311,7 +311,6 @@ export const DashboardPage: React.FC = () => {
             >
               <div className="flex items-center justify-between gap-3 mb-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-blue-200 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-blue-400" />
                   Latest Spotlight
                 </span>
                 <span className="text-xs font-mono text-slate-400">
@@ -322,7 +321,7 @@ export const DashboardPage: React.FC = () => {
               <h4 className="text-sm font-bold text-white line-clamp-1 mb-1">
                 {spotlightTicket.title}
               </h4>
-              <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed mb-3">
+              <p className="text-[13px] text-slate-400 line-clamp-2 leading-relaxed mb-3">
                 {spotlightTicket.description}
               </p>
 
@@ -336,7 +335,7 @@ export const DashboardPage: React.FC = () => {
                   <span>{spotlightTicket.priority_name}</span>
                 </div>
                 <span className="text-blue-400 font-semibold text-xs flex items-center gap-1 hover:underline">
-                  View Detail <ArrowRight className="w-3.5 h-3.5" />
+                  View Detail 
                 </span>
               </div>
             </Link>

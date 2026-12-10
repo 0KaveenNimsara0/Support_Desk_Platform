@@ -1,11 +1,11 @@
 import logging
 import time
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import SessionLocal
-from app.models.notification_job import NotificationJob
 from app.repositories import notification_repo
 from app.services.email_service import send_notification_email
 
@@ -22,6 +22,17 @@ def process_next_notification_job(db: Session) -> bool:
     job = notification_repo.get_job(db, job_id)
     if job is None:
         logger.error("Claimed notification job %s disappeared.", job_id)
+        return True
+
+    created_at = job.created_at
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+    if (
+        job.event_type == "email_verification"
+        and datetime.now(timezone.utc) > created_at + timedelta(minutes=10)
+    ):
+        notification_repo.expire_job(db, job)
+        db.commit()
         return True
 
     try:

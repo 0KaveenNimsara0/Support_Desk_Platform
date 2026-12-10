@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   User as UserIcon,
@@ -22,7 +22,16 @@ import { Button, Input } from '../../components/common';
 import { formatDate } from '../../utils';
 
 export const ProfilePage: React.FC = () => {
-  const { user, updateProfile, isCustomer, isSupport, isAdmin } = useAuth();
+  const {
+    user,
+    updateProfile,
+    sendEmailVerification,
+    verifyEmail,
+    requestEmailChange,
+    isCustomer,
+    isSupport,
+    isAdmin,
+  } = useAuth();
   const { success, error } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -30,6 +39,27 @@ export const ProfilePage: React.FC = () => {
   const [name, setName] = useState(user?.name || '');
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [emailToChange, setEmailToChange] = useState('');
+  const [emailChangePassword, setEmailChangePassword] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [isSendingVerification, setIsSendingVerification] = useState(false);
+  const [isVerifyingEmail, setIsVerifyingEmail] = useState(false);
+  const [clock, setClock] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const resendSeconds = user?.email_verification_sent_at
+    ? clock === 0
+      ? 60
+      : Math.max(
+          0,
+          60 - Math.floor((clock - new Date(user.email_verification_sent_at).getTime()) / 1000),
+        )
+    : 0;
 
   // Security / Password State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -147,6 +177,51 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  const handleSendVerification = async () => {
+    setIsSendingVerification(true);
+    try {
+      const result = await sendEmailVerification();
+      success(result.message);
+    } catch (err: unknown) {
+      error(err instanceof Error ? err.message : 'Failed to send verification code');
+    } finally {
+      setIsSendingVerification(false);
+    }
+  };
+
+  const handleVerifyEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(verificationCode)) {
+      error('Enter the 6-digit code from your email.');
+      return;
+    }
+    setIsVerifyingEmail(true);
+    try {
+      await verifyEmail(verificationCode);
+      setVerificationCode('');
+      success('Email address verified successfully.');
+    } catch (err: unknown) {
+      error(err instanceof Error ? err.message : 'Email verification failed');
+    } finally {
+      setIsVerifyingEmail(false);
+    }
+  };
+
+  const handleEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsChangingEmail(true);
+    try {
+      const result = await requestEmailChange(emailToChange.trim(), emailChangePassword);
+      setEmailToChange('');
+      setEmailChangePassword('');
+      success(result.message);
+    } catch (err: unknown) {
+      error(err instanceof Error ? err.message : 'Failed to request email change');
+    } finally {
+      setIsChangingEmail(false);
+    }
+  };
+
   const getRoleBadge = () => {
     if (isAdmin) {
       return (
@@ -163,8 +238,12 @@ export const ProfilePage: React.FC = () => {
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <UserIcon className="w-3 h-3" /> Verified Customer
+      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${
+        user?.email_verified
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-amber-50 text-amber-700 border-amber-200'
+      }`}>
+        <UserIcon className="w-3 h-3" /> {user?.email_verified ? 'Verified Customer' : 'Email Not Verified'}
       </span>
     );
   };
@@ -296,12 +375,20 @@ export const ProfilePage: React.FC = () => {
                     disabled
                     className="bg-slate-50 text-slate-500 cursor-not-allowed border-dashed"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    <CheckCircle2 className="w-3 h-3" /> Verified
-                  </span>
+                  {user?.email_verified ? (
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                      <CheckCircle2 className="w-3 h-3" /> Verified
+                    </span>
+                  ) : (
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-bold text-amber-700 flex items-center gap-1 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+                      Not verified
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-400 mt-1.5">
-                  Account email address is tied to your organization authentication identity.
+                  {user?.email_verified
+                    ? 'Your current email remains active until a replacement address is verified.'
+                    : 'Verify this address to create support tickets and reply to conversations.'}
                 </p>
               </div>
 
@@ -312,6 +399,96 @@ export const ProfilePage: React.FC = () => {
                   className="rounded-full px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer"
                 >
                   {isUpdatingProfile ? 'Saving...' : 'Save Profile Changes'}
+                </Button>
+              </div>
+            </form>
+
+            {user?.pending_email && (
+              <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                Email change pending for <strong>{user.pending_email}</strong>. Your current
+                address remains active until the new one is verified.
+              </div>
+            )}
+
+            {(!user?.email_verified || user?.pending_email) && (
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {user?.pending_email ? 'Confirm your new email' : 'Verify your email'}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Enter the 6-digit code sent to {user?.pending_email || user?.email}. Codes
+                    expire after 10 minutes.
+                  </p>
+                </div>
+                <form onSubmit={handleVerifyEmail} className="flex flex-col sm:flex-row gap-3">
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={verificationCode}
+                    onChange={(event) =>
+                      setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
+                    placeholder="6-digit code"
+                    aria-label="Email verification code"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={isVerifyingEmail || verificationCode.length !== 6}
+                    className="rounded-full px-5 bg-slate-900 text-white text-xs font-bold"
+                  >
+                    {isVerifyingEmail ? 'Verifying...' : 'Verify email'}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleSendVerification}
+                    disabled={isSendingVerification || resendSeconds > 0}
+                    className="rounded-full px-5 border border-slate-300 text-slate-700 text-xs font-bold"
+                  >
+                    {isSendingVerification
+                      ? 'Sending...'
+                      : resendSeconds > 0
+                        ? `Resend in ${resendSeconds}s`
+                        : 'Resend code'}
+                  </Button>
+                </form>
+              </div>
+            )}
+
+            <form onSubmit={handleEmailChange} className="mt-6 pt-6 border-t border-slate-100 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Change email address</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  We will keep your current email active until you verify the replacement.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  type="email"
+                  value={emailToChange}
+                  onChange={(event) => setEmailToChange(event.target.value)}
+                  placeholder="New email address"
+                  autoComplete="email"
+                  required
+                />
+                <Input
+                  type="password"
+                  value={emailChangePassword}
+                  onChange={(event) => setEmailChangePassword(event.target.value)}
+                  placeholder="Current password"
+                  autoComplete="current-password"
+                  required
+                />
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  disabled={isChangingEmail || !emailToChange.trim() || !emailChangePassword}
+                  className="rounded-full px-6 bg-slate-900 text-white text-xs font-bold"
+                >
+                  {isChangingEmail ? 'Sending code...' : 'Send verification code'}
                 </Button>
               </div>
             </form>
@@ -423,8 +600,11 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-700 leading-relaxed">
-              Your account is active and in good standing. Your identity is verified with
-              role-based security access privileges.
+              {!user?.email_verified
+                ? 'Verify your email to create support tickets and reply to conversations.'
+                : user?.pending_email
+                  ? `Your current email is verified. Confirm ${user.pending_email} to switch your account email.`
+                  : 'Your account is active and your email address is verified.'}
             </p>
 
             <div className="space-y-2 pt-2 border-t border-[#d5ecde]/70 text-xs">

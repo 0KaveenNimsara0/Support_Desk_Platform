@@ -52,8 +52,8 @@ export const RegisterPage: React.FC = () => {
         email: email.trim(),
         password,
       });
-      success(`Welcome to SupportDesk, ${user.name}!`);
-      navigate('/dashboard');
+      success(`Account created, ${user.name}. A verification code is being sent to your email.`);
+      navigate('/profile');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Registration failed. Please try again.';
       error(msg, 'Registration Error');

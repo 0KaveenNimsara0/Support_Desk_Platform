@@ -4,6 +4,9 @@ export interface User {
   user_id: string;
   name: string;
   email: string;
+  email_verified: boolean;
+  pending_email?: string | null;
+  email_verification_sent_at?: string | null;
   role_name: UserRole;
   is_active: boolean;
   avatar_url?: string | null;

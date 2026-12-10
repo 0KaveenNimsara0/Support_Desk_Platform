@@ -61,6 +61,16 @@ def complete_job(db: Session, job: NotificationJob) -> None:
     job.completed_at = datetime.now(timezone.utc)
     job.locked_at = None
     job.last_error = None
+    job.email_message = ""
+    db.flush()
+
+
+def expire_job(db: Session, job: NotificationJob) -> None:
+    job.status = "failed"
+    job.completed_at = datetime.now(timezone.utc)
+    job.locked_at = None
+    job.last_error = "Verification code email expired before delivery."
+    job.email_message = ""
     db.flush()
 
 
@@ -71,11 +81,13 @@ def retry_job(db: Session, job: NotificationJob, error: str, max_attempts: int) 
     )
     job.locked_at = None
     job.last_error = error[:2000]
+    if job.status == "failed":
+        job.email_message = ""
     db.flush()
 
 
 def create_notification_for_job(db: Session, job: NotificationJob) -> None:
-    if get_notification_for_job(db, job.job_id) is None:
+    if job.creates_notification and job.ticket_id is not None and get_notification_for_job(db, job.job_id) is None:
         db.add(
             Notification(
                 delivery_job_id=job.job_id,

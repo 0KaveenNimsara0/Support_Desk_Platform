@@ -3,6 +3,7 @@ Auth Routes - Handle registration, login, logout, and current user info.
 All authentication endpoints are prefixed under /api/auth.
 """
 from app.schemas.common_schema import MessageResponse
+from app.core.errors import InvalidInput
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
@@ -10,7 +11,14 @@ from app.db.session import get_db
 from app.core.auth_cookies import set_session_cookie, clear_session_cookie
 from app.core.deps import get_current_user
 from app.services import auth_service
-from app.schemas.user_schema import UserRegister, UserLogin, UserOut, ProfileUpdate
+from app.schemas.user_schema import (
+    EmailChangeRequest,
+    EmailVerificationInput,
+    UserRegister,
+    UserLogin,
+    UserOut,
+    ProfileUpdate,
+)
 from app.models.user import User
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -62,3 +70,32 @@ def update_user_profile(
     Update current authenticated user's profile information (name or password).
     """
     return auth_service.edit_profile(db, current_user, profile_in)
+
+
+@router.post("/email-verification/send", response_model=MessageResponse)
+def send_email_verification(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return auth_service.request_email_verification(db, current_user)
+
+
+@router.post("/email-verification/verify", response_model=UserOut)
+def verify_email(
+    verification: EmailVerificationInput,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = auth_service.verify_email(db, current_user, verification)
+    if isinstance(result, dict):
+        raise InvalidInput(detail=result["error"])
+    return result
+
+
+@router.post("/email-change", response_model=MessageResponse)
+def request_email_change(
+    change: EmailChangeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return auth_service.request_email_change(db, current_user, change)

@@ -18,6 +18,9 @@ def add_message(db: Session, ticket_id: int, user: User, message: str) -> Ticket
     Append a new message to a ticket conversation.
     Ensures customers can only post to their own tickets, and rejects posts to closed tickets.
     """
+    if user.role.role_name == "Customer" and not user.email_verified:
+        raise AccessDenied(detail="Verify your email address before replying to tickets")
+
     ticket = ticket_repo.get_by_id(db, ticket_id)
     if not ticket:
         raise NotFound(detail="Ticket not found",

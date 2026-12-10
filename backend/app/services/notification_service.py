@@ -64,6 +64,31 @@ def notify_ticket_event(
     notification_repo.enqueue_many(db, jobs)
 
 
+def enqueue_email(
+    db: Session,
+    user: User,
+    recipient_email: str,
+    event_type: str,
+    subject: str,
+    body: str,
+) -> None:
+    notification_repo.enqueue_many(
+        db,
+        [
+            NotificationJob(
+                recipient_id=user.user_id,
+                ticket_id=None,
+                event_type=event_type,
+                title=subject,
+                message=subject,
+                email_message=body,
+                recipient_email=recipient_email,
+                creates_notification=False,
+            )
+        ],
+    )
+
+
 def list_notifications(db: Session, user: User, limit: int = 20) -> NotificationListOut:
     notifications = notification_repo.list_for_recipient(db, user.user_id, limit)
     return NotificationListOut(

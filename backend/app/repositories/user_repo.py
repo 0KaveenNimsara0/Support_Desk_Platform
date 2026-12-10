@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 from app.models import User
 from app.models.role import Role
@@ -18,7 +18,12 @@ def get_by_id(db: Session, user_id: uuid.UUID | str) -> User | None:
 
 def get_by_email(db: Session, email: str) -> User | None:
     """Retrieve a user by their email address."""
-    stmt = select(User).options(joinedload(User.role)).where(User.email == email)
+    stmt = select(User).options(joinedload(User.role)).where(func.lower(User.email) == email.strip().lower())
+    return db.scalars(stmt).first()
+
+
+def get_by_pending_email(db: Session, email: str) -> User | None:
+    stmt = select(User).where(func.lower(User.pending_email) == email.strip().lower())
     return db.scalars(stmt).first()
 
 
@@ -28,7 +33,9 @@ def create(
     email: str,
     password_hash: str,
     role_id: int,
-    user_id: uuid.UUID | None = None
+    user_id: uuid.UUID | None = None,
+    email_verified: bool = True,
+    pending_email: str | None = None,
 ) -> User:
     """Create a new user with a generated UUID and save to database."""
     new_user = User(
@@ -36,7 +43,9 @@ def create(
         name=name,
         email=email,
         password_hash=password_hash,
-        role_id=role_id
+        role_id=role_id,
+        email_verified=email_verified,
+        pending_email=pending_email,
     )
     db.add(new_user)
     db.flush()

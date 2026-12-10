@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Optional, List, TYPE_CHECKING
-from sqlalchemy import BigInteger, String, Text, Boolean, ForeignKey, DateTime, Uuid
+from sqlalchemy import BigInteger, Integer, String, Text, Boolean, ForeignKey, DateTime, Uuid, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -33,6 +33,38 @@ class User(Base):
         unique=True,
         index=True,
         nullable=False
+    )
+
+    email_verified: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=true(),
+        nullable=False,
+    )
+
+    pending_email: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=True,
+    )
+
+    email_otp_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+
+    email_otp_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    email_otp_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    email_otp_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
     )
 
     password_hash: Mapped[str] = mapped_column(

@@ -18,6 +18,8 @@ from typing import Generator
 from app.database import Base
 from app.main import app as fastapi_app
 from app.db.session import get_db
+from app.models.notification_job import NotificationJob
+from app.models.user import User
 # Import all models to ensure they are registered with Base.metadata
 import app.models  # noqa: F401
 
@@ -111,8 +113,8 @@ def seed_data(db_session):
 
 
 @pytest.fixture(scope="function")
-def register_and_login(client):
-    """Helper to register and login a user, returning auth cookies."""
+def register_and_login(client, db_session):
+    """Create an established, verified test account and return auth cookies."""
     def _register_and_login(name: str, email: str, password: str = "password123"):
         # Register user
         register_data = {
@@ -122,6 +124,18 @@ def register_and_login(client):
         }
         reg_res = client.post("/api/auth/register", json=register_data)
         assert reg_res.status_code == 201
+
+        user = db_session.query(User).filter_by(email=email.lower()).one()
+        user.email_verified = True
+        user.pending_email = None
+        user.email_otp_hash = None
+        user.email_otp_expires_at = None
+        user.email_otp_sent_at = None
+        db_session.query(NotificationJob).filter_by(
+            recipient_id=user.user_id,
+            event_type="email_verification",
+        ).delete(synchronize_session=False)
+        db_session.commit()
 
         # Login
         login_data = {

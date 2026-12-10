@@ -8,6 +8,9 @@ export interface AuthContextType {
   login: (credentials: LoginCredentials) => Promise<User>;
   register: (data: RegisterCredentials) => Promise<User>;
   updateProfile: (data: ProfileUpdatePayload) => Promise<User>;
+  sendEmailVerification: () => Promise<{ message: string }>;
+  verifyEmail: (code: string) => Promise<User>;
+  requestEmailChange: (email: string, currentPassword: string) => Promise<{ message: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
   hasRole: (roles: UserRole | UserRole[]) => boolean;

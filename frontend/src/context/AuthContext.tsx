@@ -59,6 +59,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return updatedUser;
   };
 
+  const sendEmailVerification = async (): Promise<{ message: string }> => {
+    const result = await authApi.sendEmailVerification();
+    await refreshUser();
+    return result;
+  };
+
+  const verifyEmail = async (code: string): Promise<User> => {
+    const verifiedUser = await authApi.verifyEmail(code);
+    setUser(verifiedUser);
+    return verifiedUser;
+  };
+
+  const requestEmailChange = async (
+    email: string,
+    currentPassword: string,
+  ): Promise<{ message: string }> => {
+    const result = await authApi.requestEmailChange(email, currentPassword);
+    await refreshUser();
+    return result;
+  };
+
   const logout = async (): Promise<void> => {
     try {
       await authApi.logout();
@@ -89,6 +110,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         register,
         updateProfile,
+        sendEmailVerification,
+        verifyEmail,
+        requestEmailChange,
         logout,
         refreshUser,
         hasRole,

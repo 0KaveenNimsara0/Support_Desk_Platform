@@ -34,4 +34,27 @@ export const authApi = {
       body: JSON.stringify(data),
     });
   },
+
+  sendEmailVerification: async (): Promise<{ message: string }> => {
+    return apiClient<{ message: string }>('/api/auth/email-verification/send', {
+      method: 'POST',
+    });
+  },
+
+  verifyEmail: async (code: string): Promise<User> => {
+    return apiClient<User>('/api/auth/email-verification/verify', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  },
+
+  requestEmailChange: async (
+    email: string,
+    current_password: string,
+  ): Promise<{ message: string }> => {
+    return apiClient<{ message: string }>('/api/auth/email-change', {
+      method: 'POST',
+      body: JSON.stringify({ email, current_password }),
+    });
+  },
 };

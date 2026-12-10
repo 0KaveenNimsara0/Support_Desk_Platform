@@ -1,0 +1,16 @@
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS pending_email VARCHAR(255) NULL,
+    ADD COLUMN IF NOT EXISTS email_otp_hash VARCHAR(64) NULL,
+    ADD COLUMN IF NOT EXISTS email_otp_expires_at TIMESTAMPTZ NULL,
+    ADD COLUMN IF NOT EXISTS email_otp_sent_at TIMESTAMPTZ NULL,
+    ADD COLUMN IF NOT EXISTS email_otp_attempts INTEGER NOT NULL DEFAULT 0;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_users_pending_email
+    ON users (pending_email);
+
+ALTER TABLE notification_jobs
+    ALTER COLUMN ticket_id DROP NOT NULL;
+
+ALTER TABLE notification_jobs
+    ADD COLUMN IF NOT EXISTS creates_notification BOOLEAN NOT NULL DEFAULT TRUE;

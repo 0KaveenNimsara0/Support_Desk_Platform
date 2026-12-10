@@ -25,7 +25,7 @@ export const TicketDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const ticketId = Number(id);
 
-  const { isStaff } = useAuth();
+  const { isStaff, user } = useAuth();
   const { error, success } = useToast();
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -247,12 +247,21 @@ export const TicketDetailPage: React.FC = () => {
 
         {/* Send Reply Composer */}
         <div className="pt-4 border-t border-slate-100">
-          <SendMessageForm
-            ticketStatus={ticket.status_name}
-            onSendMessage={handleSendMessage}
-            draftText={draftReplyText}
-            onDraftTextChange={setDraftReplyText}
-          />
+          {user?.role_name === 'Customer' && !user.email_verified ? (
+            <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+              Verify your email before replying.{' '}
+              <Link to="/profile" className="font-bold underline underline-offset-2">
+                Verify email
+              </Link>
+            </p>
+          ) : (
+            <SendMessageForm
+              ticketStatus={ticket.status_name}
+              onSendMessage={handleSendMessage}
+              draftText={draftReplyText}
+              onDraftTextChange={setDraftReplyText}
+            />
+          )}
         </div>
       </div>
 

@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Send } from 'lucide-react';
 import { ticketApi } from '../../api';
-import { useLookup, useToast } from '../../hooks';
+import { useAuth, useLookup, useToast } from '../../hooks';
 
 export const CreateTicketPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { categories, priorities } = useLookup();
   const { success, error } = useToast();
 
@@ -23,6 +24,11 @@ export const CreateTicketPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user?.email_verified) {
+      error('Verify your email before creating a support ticket.');
+      return;
+    }
+
     const newErrors: typeof errors = {};
 
     if (!title.trim() || title.trim().length < 5) {
@@ -86,6 +92,15 @@ export const CreateTicketPage: React.FC = () => {
             Describe your issue and our support agents and AI assistant will help you resolve it
           </p>
         </div>
+
+        {user && !user.email_verified && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            Verify your email before creating a support ticket.{' '}
+            <Link to="/profile" className="font-bold underline underline-offset-2">
+              Verify email
+            </Link>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Title */}
@@ -189,7 +204,7 @@ export const CreateTicketPage: React.FC = () => {
             </Link>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !user?.email_verified}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-bold tracking-wide shadow-sm hover:shadow transition-all duration-200 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />

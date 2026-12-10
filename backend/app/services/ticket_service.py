@@ -26,6 +26,10 @@ def create_ticket(
     Create a new ticket for a customer.
     Validates category and priority, and initializes status to 'Open'.
     """
+    customer = user_repo.get_by_id(db, customer_id)
+    if customer is not None and customer.role.role_name == "Customer" and not customer.email_verified:
+        raise AccessDenied(detail="Verify your email address before creating tickets")
+
     # Validate category exists
     if not category_repo.get_by_id(db, category_id):
         raise InvalidInput(detail="Invalid category ID",

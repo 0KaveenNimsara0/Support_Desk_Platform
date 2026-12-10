@@ -29,6 +29,9 @@ class UserOut(BaseModel):
     user_id: uuid.UUID
     name: str
     email: EmailStr
+    email_verified: bool
+    pending_email: Optional[EmailStr] = None
+    email_verification_sent_at: Optional[datetime] = None
     role_name: str
     is_active: bool
     avatar_url: Optional[str] = None
@@ -54,3 +57,12 @@ class ProfileUpdate(BaseModel):
     avatar_url: Optional[str] = None
     current_password: Optional[str] = None
     new_password: Optional[str] = Field(None, min_length=8)
+
+
+class EmailChangeRequest(BaseModel):
+    email: EmailStr
+    current_password: str = Field(..., min_length=1)
+
+
+class EmailVerificationInput(BaseModel):
+    code: str = Field(..., pattern=r"^\d{6}$")

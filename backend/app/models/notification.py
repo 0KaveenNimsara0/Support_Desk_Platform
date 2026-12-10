@@ -17,6 +17,12 @@ class Notification(Base):
     )
 
     notification_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    delivery_job_id: Mapped[Optional[int]] = mapped_column(
+        BigInteger,
+        ForeignKey("notification_jobs.job_id", ondelete="SET NULL"),
+        unique=True,
+        nullable=True,
+    )
     recipient_id: Mapped[uuid.UUID] = mapped_column(
         Uuid,
         ForeignKey("users.user_id", ondelete="CASCADE"),

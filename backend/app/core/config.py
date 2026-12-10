@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = True
     SMTP_TIMEOUT_SECONDS: int = 15
     FRONTEND_BASE_URL: str = "http://localhost:5173"
+    NOTIFICATION_WORKER_POLL_SECONDS: float = 2
+    LOG_LEVEL: str = "INFO"
 
     # Environment file configuration
     model_config = SettingsConfigDict(

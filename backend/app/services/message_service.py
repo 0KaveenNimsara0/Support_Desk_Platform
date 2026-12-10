@@ -10,7 +10,7 @@ from app.models.ticket_message import TicketMessage
 from app.models.user import User
 from app.schemas.message_schema import MessageCreate, MessageOut
 from app.mappers.response_mapper import to_message_dto
-from app.services.notification_service import NotificationTaskQueue, notify_ticket_event
+from app.services.notification_service import notify_ticket_event
 
 
 def add_message(db: Session, ticket_id: int, user: User, message: str) -> TicketMessage:
@@ -64,7 +64,6 @@ def submit_message(
     ticket_id: int,
     user: User,
     data: MessageCreate,
-    background_tasks: NotificationTaskQueue | None = None,
 ) -> MessageOut:
     message = add_message(db, ticket_id, user, data.message)
     ticket = ticket_repo.get_by_id(db, ticket_id)
@@ -77,6 +76,5 @@ def submit_message(
         "new_reply",
         f"New reply on ticket #{ticket_id}",
         f"{user.name} replied to ticket #{ticket_id}: {ticket.title}.",
-        background_tasks,
     )
     return to_message_dto(message)

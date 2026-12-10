@@ -231,6 +231,8 @@ SMTP_FROM_EMAIL=support@example.com
 SMTP_USE_TLS=true
 SMTP_TIMEOUT_SECONDS=15
 FRONTEND_BASE_URL=http://localhost:5173
+NOTIFICATION_WORKER_POLL_SECONDS=2
+LOG_LEVEL=INFO
 ```
 
 ### 2. Setup & Database Seeding
@@ -247,12 +249,13 @@ pip install -r requirements.txt
 python -m app.seed
 ```
 
-For an existing PostgreSQL database, apply the notification table migration before using ticket notifications:
+For an existing PostgreSQL database, apply both notification migrations before starting the worker:
 ```bash
 psql -h localhost -U postgres -d helpdesk -f migrations/001_notification_inbox.sql
+psql -h localhost -U postgres -d helpdesk -f migrations/002_notification_worker.sql
 ```
 
-In-app notifications work without SMTP. Email delivery requires valid SMTP settings in `backend/.env`; missing SMTP host/sender settings are logged and emails are skipped. Ticket creation, replies, assignments, and status/priority/category updates notify the ticket customer and assigned agent. Unassigned tickets notify active support/admin users. The event actor is not notified.
+Run `python start.py` from the repository root to start the API, frontend, and notification worker together. The worker stores notifications and sends emails from a durable queue, retrying SMTP failures up to five times. In-app notifications work without SMTP. Email delivery requires valid SMTP settings in `backend/.env`; missing SMTP host/sender settings are logged and emails are skipped. Ticket creation, replies, assignments, and status/priority/category updates notify the ticket customer and assigned agent. Unassigned tickets notify active support/admin users. Ticket creators receive their own creation notification; for other events, the event actor is excluded.
 
 ### 3. Run the Backend Server
 ```bash

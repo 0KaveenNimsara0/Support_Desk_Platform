@@ -11,7 +11,7 @@ from app.models.tickets import Ticket
 from app.models.user import User
 from app.schemas.ticket_schema import TicketCreate, TicketUpdate, TicketOut, TicketListOut
 from app.mappers.response_mapper import to_ticket_dto
-from app.services.notification_service import NotificationTaskQueue, notify_ticket_event
+from app.services.notification_service import notify_ticket_event
 
 
 def create_ticket(
@@ -104,7 +104,6 @@ def update_ticket(
     ticket_id: int,
     user: User,
     updates: dict,
-    background_tasks: NotificationTaskQueue | None = None,
 ) -> Ticket:
     """
     Update ticket fields (Support/Admin only).
@@ -162,7 +161,6 @@ def update_ticket(
             "assignment_changed",
             f"Ticket #{ticket_id} assignment changed",
             f"Ticket #{ticket_id} ({ticket.title}) was assigned to {assigned_name}.",
-            background_tasks,
         )
 
     changes = []
@@ -183,7 +181,6 @@ def update_ticket(
             "ticket_updated",
             f"Ticket #{ticket_id} updated",
             f"Ticket #{ticket_id} ({ticket.title}) changed. {'; '.join(changes)}.",
-            background_tasks,
         )
 
     return updated_ticket
@@ -194,7 +191,6 @@ def submit_ticket(
     db: Session,
     user: User,
     data: TicketCreate,
-    background_tasks: NotificationTaskQueue | None = None,
 ) -> TicketOut:
     ticket = create_ticket(db, customer_id=user.user_id, **data.model_dump())
     notify_ticket_event(
@@ -204,7 +200,6 @@ def submit_ticket(
         "ticket_created",
         f"New ticket #{ticket.ticket_id}",
         f"{user.name} created ticket #{ticket.ticket_id}: {ticket.title}.",
-        background_tasks,
     )
     return to_ticket_dto(ticket)
 
@@ -227,7 +222,6 @@ def edit_ticket(
     ticket_id: int,
     user: User,
     data: TicketUpdate,
-    background_tasks: NotificationTaskQueue | None = None,
 ) -> TicketOut:
     return to_ticket_dto(
         update_ticket(
@@ -235,6 +229,5 @@ def edit_ticket(
             ticket_id,
             user,
             data.model_dump(exclude_unset=True),
-            background_tasks,
         )
     )

@@ -59,6 +59,15 @@ def main() -> int:
             ],
             BACKEND_DIR,
         ),
+        (
+            "Notification Worker",
+            [
+                get_python_executable(),
+                "-m",
+                "app.workers.notification_worker",
+            ],
+            BACKEND_DIR,
+        ),
         ("Frontend", ["npm", "run", "dev"], FRONTEND_DIR),
     ]
 

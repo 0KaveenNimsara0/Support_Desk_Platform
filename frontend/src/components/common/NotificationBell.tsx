@@ -31,8 +31,23 @@ export const NotificationBell: React.FC = () => {
     // The request updates state after the effect has returned.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadNotifications();
-    const intervalId = window.setInterval(() => void loadNotifications(), 30_000);
-    return () => window.clearInterval(intervalId);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void loadNotifications();
+      }
+    };
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadNotifications();
+      }
+    }, 5_000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }, [loadNotifications]);
 
   const handleMarkAllRead = async () => {
@@ -68,14 +83,18 @@ export const NotificationBell: React.FC = () => {
   };
 
   return (
-    <div className="relative">
+    <div className="relative z-40">
       <button
         type="button"
         className="w-10 h-10 rounded-full border border-slate-200/90 flex items-center justify-center text-slate-700 hover:bg-slate-50 transition-colors relative"
         title="Notifications"
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => {
+          const opening = !isOpen;
+          setIsOpen(opening);
+          if (opening) void loadNotifications();
+        }}
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (

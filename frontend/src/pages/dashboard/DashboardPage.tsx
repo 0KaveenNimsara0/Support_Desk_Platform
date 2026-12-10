@@ -6,14 +6,13 @@ import {
   ArrowRight,
   MessageSquare,
   Ticket as TicketIcon,
-  Sparkles,
   Layers,
   Clock,
 } from 'lucide-react';
 import { useAuth, useToast } from '../../hooks';
 import { ticketApi } from '../../api';
 import type { Ticket } from '../../types';
-import { NotificationBell, Spinner, EmptyState } from '../../components/common';
+import { Spinner, EmptyState } from '../../components/common';
 import { formatDate } from '../../utils';
 
 export const DashboardPage: React.FC = () => {
@@ -87,8 +86,6 @@ export const DashboardPage: React.FC = () => {
           >
             <Search className="w-4 h-4" />
           </Link>
-
-          <NotificationBell />
 
           {isCustomer ? (
             <Link to="/tickets/new">

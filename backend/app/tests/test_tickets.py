@@ -223,6 +223,10 @@ def test_admin_and_assigned_agent_can_reply_but_other_agents_cannot(
         "Assigned agent can reply.",
         "Admin can also reply.",
     ]
+    assert [message["sender_role"] for message in admin_view.json()["messages"]] == [
+        "Support",
+        "Admin",
+    ]
 
 
 def test_assigned_support_can_update_ticket_status(client, db_session, seed_data, register_and_login):

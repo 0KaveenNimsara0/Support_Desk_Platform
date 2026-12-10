@@ -3,6 +3,7 @@ export interface TicketMessage {
   ticket_id: number;
   sender_id: number;
   sender_name: string;
+  sender_role: 'Customer' | 'Support' | 'Admin' | 'Unknown';
   message: string;
   created_at: string;
 }

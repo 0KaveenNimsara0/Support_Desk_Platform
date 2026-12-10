@@ -98,6 +98,7 @@ def to_analyze_dto(insight) -> AIAnalyzeOut:
 def to_message_dto(message) -> MessageOut:
     return MessageOut(message_id=message.message_id, ticket_id=message.ticket_id,
         sender_id=message.sender_id, sender_name=message.sender.name if message.sender else "Unknown",
+        sender_role=message.sender.role.role_name if message.sender and message.sender.role else "Unknown",
         message=message.message, created_at=message.created_at)
 
 

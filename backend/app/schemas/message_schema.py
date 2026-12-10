@@ -18,6 +18,7 @@ class MessageOut(BaseModel):
     ticket_id: int
     sender_id: uuid.UUID
     sender_name: str
+    sender_role: str
     message: str
     created_at: datetime
 

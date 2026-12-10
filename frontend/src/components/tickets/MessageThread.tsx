@@ -23,7 +23,8 @@ export const MessageThread: React.FC<MessageThreadProps> = ({ messages, customer
   return (
     <div className="space-y-4 py-2">
       {messages.map((msg) => {
-        const isCustomer = msg.sender_name.toLowerCase() === customerName.toLowerCase();
+        const isCustomer = msg.sender_role === 'Customer' ||
+          (msg.sender_role === 'Unknown' && msg.sender_name.toLowerCase() === customerName.toLowerCase());
 
         return (
           <div
@@ -50,7 +51,7 @@ export const MessageThread: React.FC<MessageThreadProps> = ({ messages, customer
                     isCustomer ? 'bg-slate-200/60 text-slate-600' : 'bg-blue-100 text-blue-700'
                   }`}
                 >
-                  {isCustomer ? 'Customer' : 'Staff'}
+                  {msg.sender_role === 'Unknown' ? (isCustomer ? 'Customer' : 'Staff') : msg.sender_role}
                 </span>
               </div>
 

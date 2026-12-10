@@ -28,14 +28,18 @@ const UpdateTicketModalForm: React.FC<UpdateTicketModalProps> = ({
   const [statusId, setStatusId] = useState<number | string>(initialStatus);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const selectedCategoryId = categoryId || initialCategory;
+  const selectedPriorityId = priorityId || initialPriority;
+  const selectedStatusId = statusId || initialStatus;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
       const payload: TicketUpdatePayload = {};
-      if (categoryId) payload.category_id = Number(categoryId);
-      if (priorityId) payload.priority_id = Number(priorityId);
-      if (statusId) payload.status_id = Number(statusId);
+      if (selectedCategoryId) payload.category_id = Number(selectedCategoryId);
+      if (selectedPriorityId) payload.priority_id = Number(selectedPriorityId);
+      if (selectedStatusId) payload.status_id = Number(selectedStatusId);
 
       await onUpdate(payload);
       onClose();
@@ -54,21 +58,21 @@ const UpdateTicketModalForm: React.FC<UpdateTicketModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         <Select
           label="Ticket Status"
-          value={statusId}
+          value={selectedStatusId}
           onChange={(e) => setStatusId(e.target.value)}
           options={statuses.map((s) => ({ value: s.status_id, label: s.status_name }))}
         />
 
         <Select
           label="Ticket Priority"
-          value={priorityId}
+          value={selectedPriorityId}
           onChange={(e) => setPriorityId(e.target.value)}
           options={priorities.map((p) => ({ value: p.priority_id, label: p.priority_name }))}
         />
 
         <Select
           label="Ticket Category"
-          value={categoryId}
+          value={selectedCategoryId}
           onChange={(e) => setCategoryId(e.target.value)}
           options={categories.map((c) => ({ value: c.category_id, label: c.category_name }))}
         />

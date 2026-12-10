@@ -11,6 +11,7 @@ from app.models.tickets import Ticket
 from app.models.user import User
 from app.schemas.ticket_schema import TicketCreate, TicketUpdate, TicketOut, TicketListOut
 from app.mappers.response_mapper import to_ticket_dto
+from app.services.notification_service import NotificationTaskQueue, notify_ticket_event
 
 
 def create_ticket(
@@ -99,7 +100,11 @@ def list_tickets(
 
 
 def update_ticket(
-    db: Session, ticket_id: int, user: User, updates: dict
+    db: Session,
+    ticket_id: int,
+    user: User,
+    updates: dict,
+    background_tasks: NotificationTaskQueue | None = None,
 ) -> Ticket:
     """
     Update ticket fields (Support/Admin only).
@@ -132,12 +137,76 @@ def update_ticket(
         if not status_repo.get_by_id(db, updates["status_id"]):
             raise InvalidInput(detail="Invalid status ID")
 
-    return ticket_repo.update(db, ticket, **updates)
+    old_values = {
+        "category_id": ticket.category_id,
+        "category_name": ticket.category.category_name,
+        "priority_id": ticket.priority_id,
+        "priority_name": ticket.priority.priority_name,
+        "status_id": ticket.status_id,
+        "status_name": ticket.status.status_name,
+        "assigned_to": ticket.assigned_to,
+    }
+    updated_ticket = ticket_repo.update(db, ticket, **updates)
+
+    if "assigned_to" in updates and old_values["assigned_to"] != updated_ticket.assigned_to:
+        assignee = (
+            user_repo.get_by_id(db, updated_ticket.assigned_to)
+            if updated_ticket.assigned_to is not None
+            else None
+        )
+        assigned_name = assignee.name if assignee else "the support team"
+        notify_ticket_event(
+            db,
+            updated_ticket,
+            user,
+            "assignment_changed",
+            f"Ticket #{ticket_id} assignment changed",
+            f"Ticket #{ticket_id} ({ticket.title}) was assigned to {assigned_name}.",
+            background_tasks,
+        )
+
+    changes = []
+    for field, repo, name_field, label in (
+        ("status_id", status_repo, "status_name", "Status"),
+        ("priority_id", priority_repo, "priority_name", "Priority"),
+        ("category_id", category_repo, "category_name", "Category"),
+    ):
+        if field in updates and old_values[field] != getattr(updated_ticket, field):
+            new_lookup = repo.get_by_id(db, getattr(updated_ticket, field))
+            changes.append(f"{label}: {old_values[name_field]} -> {getattr(new_lookup, name_field)}")
+
+    if changes:
+        notify_ticket_event(
+            db,
+            updated_ticket,
+            user,
+            "ticket_updated",
+            f"Ticket #{ticket_id} updated",
+            f"Ticket #{ticket_id} ({ticket.title}) changed. {'; '.join(changes)}.",
+            background_tasks,
+        )
+
+    return updated_ticket
 
 
 @transactional
-def submit_ticket(db: Session, user: User, data: TicketCreate) -> TicketOut:
-    return to_ticket_dto(create_ticket(db, customer_id=user.user_id, **data.model_dump()))
+def submit_ticket(
+    db: Session,
+    user: User,
+    data: TicketCreate,
+    background_tasks: NotificationTaskQueue | None = None,
+) -> TicketOut:
+    ticket = create_ticket(db, customer_id=user.user_id, **data.model_dump())
+    notify_ticket_event(
+        db,
+        ticket,
+        user,
+        "ticket_created",
+        f"New ticket #{ticket.ticket_id}",
+        f"{user.name} created ticket #{ticket.ticket_id}: {ticket.title}.",
+        background_tasks,
+    )
+    return to_ticket_dto(ticket)
 
 
 def read_ticket(db: Session, ticket_id: int, user: User) -> TicketOut:
@@ -153,5 +222,19 @@ def search_tickets(db: Session, user: User, *, skip: int = 0, limit: int = 50,
 
 
 @transactional
-def edit_ticket(db: Session, ticket_id: int, user: User, data: TicketUpdate) -> TicketOut:
-    return to_ticket_dto(update_ticket(db, ticket_id, user, data.model_dump(exclude_unset=True)))
+def edit_ticket(
+    db: Session,
+    ticket_id: int,
+    user: User,
+    data: TicketUpdate,
+    background_tasks: NotificationTaskQueue | None = None,
+) -> TicketOut:
+    return to_ticket_dto(
+        update_ticket(
+            db,
+            ticket_id,
+            user,
+            data.model_dump(exclude_unset=True),
+            background_tasks,
+        )
+    )

@@ -15,6 +15,15 @@ class Settings(BaseSettings):
     AI_BASE_URL: str = ""
     AI_TIMEOUT_SECONDS: int = 30
 
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_TIMEOUT_SECONDS: int = 15
+    FRONTEND_BASE_URL: str = "http://localhost:5173"
+
     # Environment file configuration
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -2,7 +2,7 @@
 Ticket Routes - CRUD operations for support tickets.
 Allows customers to create and view tickets, and support/admin staff to manage tickets.
 """
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from sqlalchemy.orm import Session
 from typing import Optional
 
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/tickets", tags=["Tickets"])
 
 @router.post("/", response_model=TicketOut, status_code=201)
 def create_new_ticket(
+    background_tasks: BackgroundTasks,
     ticket_in: TicketCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("Customer")),
@@ -26,7 +27,7 @@ def create_new_ticket(
     """
     Create a new support ticket (Customer role only).
     """
-    return submit_ticket(db, current_user, ticket_in)
+    return submit_ticket(db, current_user, ticket_in, background_tasks)
 
 
 @router.get("/", response_model=TicketListOut)
@@ -66,6 +67,7 @@ def get_ticket_details(
 
 @router.patch("/{ticket_id}", response_model=TicketOut)
 def update_existing_ticket(
+    background_tasks: BackgroundTasks,
     ticket_id: int,
     ticket_in: TicketUpdate,
     db: Session = Depends(get_db),
@@ -74,11 +76,12 @@ def update_existing_ticket(
     """
     Update ticket properties like category, priority, status, or assignment (Support/Admin only).
     """
-    return edit_ticket(db, ticket_id, current_user, ticket_in)
+    return edit_ticket(db, ticket_id, current_user, ticket_in, background_tasks)
 
 
 @router.post("/{ticket_id}/messages", response_model=MessageOut, status_code=201)
 def create_message(
+    background_tasks: BackgroundTasks,
     ticket_id: int,
     msg_in: MessageCreate,
     db: Session = Depends(get_db),
@@ -88,4 +91,4 @@ def create_message(
     Add a message to a ticket conversation.
     Customers can only message their own non-closed tickets.
     """
-    return submit_message(db, ticket_id, current_user, msg_in)
+    return submit_message(db, ticket_id, current_user, msg_in, background_tasks)

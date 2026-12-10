@@ -5,6 +5,8 @@ from app.schemas.ticket_schema import TicketOut
 from app.schemas.article_schema import ArticleOut
 from app.schemas.ai_schema import AIAnalyzeOut, AIDraftReplyOut
 from app.schemas.message_schema import MessageOut
+from app.models.notification import Notification
+from app.schemas.notification_schema import NotificationOut
 
 def to_user_dto(user: User) -> UserOut:
     """
@@ -93,6 +95,10 @@ def to_message_dto(message) -> MessageOut:
     return MessageOut(message_id=message.message_id, ticket_id=message.ticket_id,
         sender_id=message.sender_id, sender_name=message.sender.name if message.sender else "Unknown",
         message=message.message, created_at=message.created_at)
+
+
+def to_notification_dto(notification: Notification) -> NotificationOut:
+    return NotificationOut.model_validate(notification)
 
 
 def to_draft_reply_dto(insight) -> AIDraftReplyOut:

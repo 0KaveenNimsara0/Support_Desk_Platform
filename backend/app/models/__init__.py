@@ -11,6 +11,7 @@ from app.models.tag import Tag, knowledge_article_tags
 from app.models.ai_insight import AIInsight
 from app.models.help_faq import HelpFaq
 from app.models.ai_chat import AIChatMessage
+from app.models.notification import Notification
 
 __all__ = [
     "Role",
@@ -27,4 +28,5 @@ __all__ = [
     "AIInsight",
     "HelpFaq",
     "AIChatMessage",
+    "Notification",
 ]

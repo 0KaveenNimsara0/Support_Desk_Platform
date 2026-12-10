@@ -6,3 +6,4 @@ export * from './articleApi';
 export * from './aiApi';
 export * from './helpApi';
 export * from './copilotApi';
+export * from './notificationApi';

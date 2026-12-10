@@ -5,3 +5,4 @@ export * from './article';
 export * from './ai';
 export * from './help';
 export * from './copilot';
+export * from './notification';

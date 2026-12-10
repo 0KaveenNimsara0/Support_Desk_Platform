@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
-  Bell,
   Plus,
   ArrowRight,
   MessageSquare,
@@ -14,7 +13,7 @@ import {
 import { useAuth, useToast } from '../../hooks';
 import { ticketApi } from '../../api';
 import type { Ticket } from '../../types';
-import { Spinner, EmptyState } from '../../components/common';
+import { NotificationBell, Spinner, EmptyState } from '../../components/common';
 import { formatDate } from '../../utils';
 
 export const DashboardPage: React.FC = () => {
@@ -89,14 +88,7 @@ export const DashboardPage: React.FC = () => {
             <Search className="w-4 h-4" />
           </Link>
 
-          <button
-            type="button"
-            className="w-10 h-10 rounded-full border border-slate-200/90 flex items-center justify-center text-slate-700 hover:bg-slate-50 transition-colors relative"
-            title="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-500" />
-          </button>
+          <NotificationBell />
 
           {isCustomer ? (
             <Link to="/tickets/new">
@@ -105,7 +97,7 @@ export const DashboardPage: React.FC = () => {
                 className="bg-black hover:bg-slate-800 text-white text-xs font-semibold px-5 py-2.5 rounded-full flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ Add New</span>
+                <span>Add New</span>
               </button>
             </Link>
           ) : (

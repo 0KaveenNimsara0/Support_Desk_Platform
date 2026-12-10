@@ -2,6 +2,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 from app.models import User
+from app.models.role import Role
 
 
 def get_by_id(db: Session, user_id: uuid.UUID | str) -> User | None:
@@ -46,6 +47,19 @@ def create(
 def get_all(db: Session, skip: int = 0, limit: int = 100) -> list[User]:
     """Get a list of users with pagination."""
     stmt = select(User).options(joinedload(User.role)).offset(skip).limit(limit)
+    return list(db.scalars(stmt).all())
+
+
+def get_active_staff(db: Session) -> list[User]:
+    stmt = (
+        select(User)
+        .join(User.role)
+        .options(joinedload(User.role))
+        .where(
+            User.is_active.is_(True),
+            Role.role_name.in_(("Support", "Admin")),
+        )
+    )
     return list(db.scalars(stmt).all())
 
 

@@ -221,6 +221,16 @@ ALLOWED_ORIGIN=http://localhost:5173
 AI_API_KEY=your_openai_api_key
 AI_MODEL=gpt-4o-mini
 AI_TIMEOUT_SECONDS=30
+
+# Optional SMTP delivery for ticket notifications
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=your_smtp_username
+SMTP_PASSWORD=your_smtp_password
+SMTP_FROM_EMAIL=support@example.com
+SMTP_USE_TLS=true
+SMTP_TIMEOUT_SECONDS=15
+FRONTEND_BASE_URL=http://localhost:5173
 ```
 
 ### 2. Setup & Database Seeding
@@ -236,6 +246,13 @@ pip install -r requirements.txt
 # Run the automated seed script
 python -m app.seed
 ```
+
+For an existing PostgreSQL database, apply the notification table migration before using ticket notifications:
+```bash
+psql -h localhost -U postgres -d helpdesk -f migrations/001_notification_inbox.sql
+```
+
+In-app notifications work without SMTP. Email delivery requires valid SMTP settings in `backend/.env`; missing SMTP host/sender settings are logged and emails are skipped. Ticket creation, replies, assignments, and status/priority/category updates notify the ticket customer and assigned agent. Unassigned tickets notify active support/admin users. The event actor is not notified.
 
 ### 3. Run the Backend Server
 ```bash

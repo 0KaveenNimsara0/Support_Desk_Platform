@@ -18,14 +18,16 @@ import {
   UpdateTicketModal,
 } from '../../components/tickets';
 import { AIInsightCard, AIDraftReplyModal } from '../../components/ai';
+import { adminApi } from '../../api/adminApi';
 import { formatDate, getPriorityStyle, getStatusStyle } from '../../utils';
+import type { SupportAgentOption } from '../../types';
 
 export const TicketDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const ticketId = Number(id);
 
-  const { isStaff, user } = useAuth();
+  const { isStaff, isAdmin, user } = useAuth();
   const { error, success } = useToast();
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -33,6 +35,10 @@ export const TicketDetailPage: React.FC = () => {
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isAiDraftModalOpen, setIsAiDraftModalOpen] = useState(false);
   const [draftReplyText, setDraftReplyText] = useState('');
+  const [supportAgents, setSupportAgents] = useState<SupportAgentOption[]>([]);
+  const [hasLoadedAgents, setHasLoadedAgents] = useState(false);
+  const [isAssigningAgent, setIsAssigningAgent] = useState(false);
+  const isLoadingAgents = isAdmin && !hasLoadedAgents;
 
   const fetchTicket = useCallback(async () => {
     if (!ticketId || isNaN(ticketId)) {
@@ -58,6 +64,28 @@ export const TicketDetailPage: React.FC = () => {
     fetchTicket();
   }, [fetchTicket]);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+
+    let cancelled = false;
+    adminApi.getSupportAgents()
+      .then((agents) => {
+        if (!cancelled) setSupportAgents(agents);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          error(err instanceof Error ? err.message : 'Failed to load support agents');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setHasLoadedAgents(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, error]);
+
   const handleUpdateTicket = async (payload: TicketUpdatePayload) => {
     try {
       const updated = await ticketApi.updateTicket(ticketId, payload);
@@ -67,6 +95,22 @@ export const TicketDetailPage: React.FC = () => {
       const msg = err instanceof Error ? err.message : 'Update failed';
       error(msg);
       throw err;
+    }
+  };
+
+  const handleAssignAgent = async (assignedTo: string) => {
+    const nextAssignee = assignedTo || null;
+    if (!ticket || nextAssignee === ticket.assigned_to) return;
+
+    setIsAssigningAgent(true);
+    try {
+      const updated = await ticketApi.updateTicket(ticketId, { assigned_to: nextAssignee });
+      setTicket(updated);
+      success(nextAssignee ? 'Support agent assigned successfully.' : 'Ticket unassigned successfully.');
+    } catch (err: unknown) {
+      error(err instanceof Error ? err.message : 'Failed to update ticket assignment');
+    } finally {
+      setIsAssigningAgent(false);
     }
   };
 
@@ -130,6 +174,32 @@ export const TicketDetailPage: React.FC = () => {
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
+
+          {isAdmin && (
+            <div className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3">
+              <span className="text-[11px] font-bold text-slate-600 whitespace-nowrap">Assigned agent</span>
+              <select
+                aria-label="Assigned support agent"
+                value={ticket.assigned_to || ''}
+                onChange={(event) => void handleAssignAgent(event.target.value)}
+                disabled={isLoadingAgents || isAssigningAgent}
+                className="max-w-44 bg-transparent text-xs font-semibold text-slate-800 outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+              >
+                <option value="">Unassigned</option>
+                {ticket.assigned_to &&
+                  !supportAgents.some((agent) => agent.user_id === ticket.assigned_to) && (
+                    <option value={ticket.assigned_to}>
+                      {ticket.assigned_to_name || 'Current support agent'}
+                    </option>
+                  )}
+                {supportAgents.map((agent) => (
+                  <option key={agent.user_id} value={agent.user_id}>
+                    {agent.name} ({agent.email})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {isStaff && (
             <>

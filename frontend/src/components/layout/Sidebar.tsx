@@ -22,7 +22,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { user, logout, isCustomer, isStaff } = useAuth();
+  const { user, logout, isCustomer, isAdmin, isStaff } = useAuth();
   const { success, error } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,7 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     },
     {
       to: '/tickets',
-      label: isStaff ? 'All Tickets' : 'My Tickets',
+      label: isAdmin ? 'All Tickets' : isStaff ? 'Assigned Tickets' : 'My Tickets',
       icon: <Ticket className="w-4 h-4 shrink-0" />,
     },
     ...(isCustomer

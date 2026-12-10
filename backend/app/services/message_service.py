@@ -30,6 +30,10 @@ def add_message(db: Session, ticket_id: int, user: User, message: str) -> Ticket
     if user.role.role_name == "Customer" and ticket.customer_id != user.user_id:
         raise AccessDenied(detail="Not authorized to add message to this ticket",
         )
+    if user.role.role_name == "Support" and ticket.assigned_to != user.user_id:
+        raise NotFound(detail="Ticket not found")
+    if user.role.role_name not in ("Customer", "Support", "Admin"):
+        raise AccessDenied(detail="Not authorized to add message to this ticket")
 
     # Customers cannot post to closed tickets
     if user.role.role_name == "Customer" and ticket.status.status_name == "Closed":
@@ -57,6 +61,10 @@ def get_messages(db: Session, ticket_id: int, user: User) -> list[TicketMessage]
     if user.role.role_name == "Customer" and ticket.customer_id != user.user_id:
         raise AccessDenied(detail="Not authorized to view messages",
         )
+    if user.role.role_name == "Support" and ticket.assigned_to != user.user_id:
+        raise NotFound(detail="Ticket not found")
+    if user.role.role_name not in ("Customer", "Support", "Admin"):
+        raise AccessDenied(detail="Not authorized to view messages")
 
     return message_repo.get_by_ticket(db, ticket_id)
 

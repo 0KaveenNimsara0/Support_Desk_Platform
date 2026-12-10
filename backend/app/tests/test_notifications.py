@@ -20,6 +20,12 @@ def test_ticket_events_create_user_scoped_notifications(client, db_session, seed
     support_cookies = register_and_login("Notification Support", "notification-support@example.com")
     support_user = db_session.query(User).filter_by(email="notification-support@example.com").one()
     support_user.role_id = 2
+    other_support_cookies = register_and_login("Other Notification Support", "other-notification-support@example.com")
+    other_support = db_session.query(User).filter_by(email="other-notification-support@example.com").one()
+    other_support.role_id = 2
+    admin_cookies = register_and_login("Notification Admin", "notification-admin@example.com")
+    admin_user = db_session.query(User).filter_by(email="notification-admin@example.com").one()
+    admin_user.role_id = 3
     db_session.commit()
 
     created = client.post(
@@ -39,7 +45,7 @@ def test_ticket_events_create_user_scoped_notifications(client, db_session, seed
     email_recipients = {call.args[0] for call in send_email.call_args_list}
     assert email_recipients == {
         "notification-customer@example.com",
-        "notification-support@example.com",
+        "notification-admin@example.com",
     }
     customer_inbox = client.get("/api/notifications/", cookies=customer_cookies)
     assert customer_inbox.json()["unread_count"] == 1
@@ -47,13 +53,17 @@ def test_ticket_events_create_user_scoped_notifications(client, db_session, seed
 
     support_inbox = client.get("/api/notifications/", cookies=support_cookies)
     assert support_inbox.status_code == 200
-    assert support_inbox.json()["unread_count"] == 1
-    assert support_inbox.json()["notifications"][0]["event_type"] == "ticket_created"
+    assert support_inbox.json()["unread_count"] == 0
+    other_inbox = client.get("/api/notifications/", cookies=other_support_cookies)
+    assert other_inbox.json()["unread_count"] == 0
+    admin_inbox = client.get("/api/notifications/", cookies=admin_cookies)
+    assert admin_inbox.json()["unread_count"] == 1
+    assert admin_inbox.json()["notifications"][0]["event_type"] == "ticket_created"
 
     updated = client.patch(
         f"/api/tickets/{ticket_id}",
         json={"assigned_to": str(support_user.user_id)},
-        cookies=support_cookies,
+        cookies=admin_cookies,
     )
     assert updated.status_code == 200
     process_queued_jobs(db_session)
@@ -68,6 +78,8 @@ def test_ticket_events_create_user_scoped_notifications(client, db_session, seed
     support_inbox = client.get("/api/notifications/", cookies=support_cookies)
     assert support_inbox.json()["unread_count"] == 2
     assert support_inbox.json()["notifications"][0]["event_type"] == "new_reply"
+    other_inbox = client.get("/api/notifications/", cookies=other_support_cookies)
+    assert other_inbox.json()["unread_count"] == 0
 
     ticket_update = client.patch(
         f"/api/tickets/{ticket_id}",

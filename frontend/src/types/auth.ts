@@ -13,6 +13,12 @@ export interface User {
   created_at: string;
 }
 
+export interface SupportAgentOption {
+  user_id: string;
+  name: string;
+  email: string;
+}
+
 export interface LoginCredentials {
   email: string;
   password: string;

@@ -66,3 +66,11 @@ class EmailChangeRequest(BaseModel):
 
 class EmailVerificationInput(BaseModel):
     code: str = Field(..., pattern=r"^\d{6}$")
+
+
+class SupportAgentOption(BaseModel):
+    user_id: uuid.UUID
+    name: str
+    email: EmailStr
+
+    model_config = ConfigDict(from_attributes=True)

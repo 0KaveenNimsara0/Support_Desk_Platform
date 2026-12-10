@@ -26,19 +26,11 @@ def notify_ticket_event(
     if customer and customer.is_active:
         recipients[customer.user_id] = customer
 
-    assigned_agent = (
-        user_repo.get_by_id(db, ticket.assigned_to)
-        if ticket.assigned_to is not None
-        else None
-    )
-    if (
-        assigned_agent
-        and assigned_agent.is_active
-        and assigned_agent.role.role_name in ("Support", "Admin")
-    ):
-        recipients[assigned_agent.user_id] = assigned_agent
-    else:
-        for staff_member in user_repo.get_active_staff(db):
+    for staff_member in user_repo.get_active_staff(db):
+        if (
+            staff_member.role.role_name == "Admin"
+            or staff_member.user_id == ticket.assigned_to
+        ):
             recipients[staff_member.user_id] = staff_member
 
     if event_type != "ticket_created":

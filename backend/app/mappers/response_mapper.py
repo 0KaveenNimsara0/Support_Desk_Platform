@@ -46,6 +46,7 @@ def to_ticket_dto(ticket) -> TicketOut:
         "category_name": ticket.category.category_name if ticket.category else "Unknown",
         "priority_name": ticket.priority.priority_name if ticket.priority else "Unknown",
         "status_name": ticket.status.status_name if ticket.status else "Unknown",
+        "assigned_to": ticket.assigned_to,
         "assigned_to_name": ticket.assigned_agent.name if ticket.assigned_agent else None,
         "messages": messages,
         "created_at": ticket.created_at,

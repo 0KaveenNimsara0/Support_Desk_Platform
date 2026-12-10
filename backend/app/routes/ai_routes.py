@@ -25,7 +25,7 @@ def ai_analyze_ticket(
     Generate an AI analysis for a ticket, including a summary,
     category/priority suggestions, and sentiment analysis.
     """
-    return analyze_ticket(db, ticket_id)
+    return analyze_ticket(db, ticket_id, current_user)
 
 
 @router.post("/{ticket_id}/ai/draft-reply", response_model=AIDraftReplyOut)
@@ -38,4 +38,4 @@ def ai_draft_reply(
     Generate an AI draft reply utilizing relevant Knowledge Base articles as context.
     Staff members can review and edit before sending.
     """
-    return draft_reply(db, ticket_id)
+    return draft_reply(db, ticket_id, current_user)

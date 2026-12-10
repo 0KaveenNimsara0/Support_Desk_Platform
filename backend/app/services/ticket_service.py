@@ -67,10 +67,14 @@ def get_ticket(db: Session, ticket_id: int, user: User) -> Ticket:
         raise NotFound(detail="Ticket not found",
         )
 
-    # Customers can only view their own tickets
-    if user.role.role_name == "Customer" and ticket.customer_id != user.user_id:
+    role_name = user.role.role_name
+    if role_name == "Customer" and ticket.customer_id != user.user_id:
         raise AccessDenied(detail="Not authorized to view this ticket",
         )
+    if role_name == "Support" and ticket.assigned_to != user.user_id:
+        raise NotFound(detail="Ticket not found")
+    if role_name not in ("Customer", "Support", "Admin"):
+        raise AccessDenied(detail="Not authorized to view this ticket")
 
     return ticket
 
@@ -95,12 +99,19 @@ def list_tickets(
             status_id=status_id, category_id=category_id,
             priority_id=priority_id, search=search,
         )
-    else:
+    if user.role.role_name == "Support":
+        return ticket_repo.get_all(
+            db, assigned_to=user.user_id, skip=skip, limit=limit,
+            status_id=status_id, category_id=category_id,
+            priority_id=priority_id, search=search,
+        )
+    if user.role.role_name == "Admin":
         return ticket_repo.get_all(
             db, skip=skip, limit=limit,
             status_id=status_id, category_id=category_id,
             priority_id=priority_id, search=search,
         )
+    return [], 0
 
 
 def update_ticket(
@@ -118,6 +129,15 @@ def update_ticket(
         raise NotFound(detail="Ticket not found",
         )
 
+    role_name = user.role.role_name
+    if role_name == "Support":
+        if ticket.assigned_to != user.user_id:
+            raise NotFound(detail="Ticket not found")
+        if "assigned_to" in updates:
+            raise AccessDenied(detail="Only admins can assign support agents")
+    elif role_name != "Admin":
+        raise AccessDenied(detail="Not authorized to update this ticket")
+
     # Validate referenced IDs if they are being updated
     for field in ("category_id", "priority_id", "status_id"):
         if field in updates and updates[field] is None:
@@ -125,8 +145,8 @@ def update_ticket(
 
     if updates.get("assigned_to") is not None:
         agent = user_repo.get_by_id(db, updates["assigned_to"])
-        if not agent or not agent.is_active or agent.role.role_name not in ("Support", "Admin"):
-            raise InvalidInput(detail="Assignee must be an active support or admin user")
+        if not agent or not agent.is_active or agent.role.role_name != "Support":
+            raise InvalidInput(detail="Assignee must be an active support agent")
 
     if "category_id" in updates and updates["category_id"] is not None:
         if not category_repo.get_by_id(db, updates["category_id"]):

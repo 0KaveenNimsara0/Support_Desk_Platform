@@ -8,7 +8,7 @@ import { Spinner } from '../../components/common';
 import { TicketCard, TicketFilters } from '../../components/tickets';
 
 export const TicketListPage: React.FC = () => {
-  const { isCustomer, isStaff } = useAuth();
+  const { isCustomer, isSupport, isAdmin } = useAuth();
   const { error } = useToast();
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -74,12 +74,14 @@ export const TicketListPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] tracking-tight">
-            {isStaff ? 'All Support Tickets' : 'My Support Tickets'}
+            {isAdmin ? 'All Support Tickets' : isSupport ? 'My Assigned Tickets' : 'My Support Tickets'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
-            {isStaff
+            {isAdmin
               ? `Monitoring ${tickets.length} of ${total} tickets in the queue`
-              : `You have submitted ${total} support ticket${total === 1 ? '' : 's'}`}
+              : isSupport
+                ? `${total} ticket${total === 1 ? '' : 's'} assigned to you`
+                : `You have submitted ${total} support ticket${total === 1 ? '' : 's'}`}
           </p>
         </div>
 
@@ -138,7 +140,9 @@ export const TicketListPage: React.FC = () => {
               ? 'No tickets match the selected filters. Try clearing your search query or adjusting the filters.'
               : isCustomer
               ? 'You currently have no open support tickets. Need assistance with an issue?'
-              : 'There are currently no tickets registered in the platform.'}
+              : isSupport
+                ? 'There are no support tickets assigned to you yet.'
+                : 'There are currently no tickets registered in the platform.'}
           </p>
 
           {search || statusId || priorityId || categoryId ? (

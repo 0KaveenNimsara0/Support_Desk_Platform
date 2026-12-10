@@ -41,6 +41,7 @@ class TicketOut(BaseModel):
     category_name: str
     priority_name: str
     status_name: str
+    assigned_to: Optional[uuid.UUID] = None
     assigned_to_name: Optional[str] = None
     messages: List[MessageOut] = Field(default_factory=list)
     created_at: datetime

@@ -72,6 +72,20 @@ def get_active_staff(db: Session) -> list[User]:
     return list(db.scalars(stmt).all())
 
 
+def get_active_support_agents(db: Session) -> list[User]:
+    stmt = (
+        select(User)
+        .join(User.role)
+        .options(joinedload(User.role))
+        .where(
+            User.is_active.is_(True),
+            Role.role_name == "Support",
+        )
+        .order_by(User.name, User.email)
+    )
+    return list(db.scalars(stmt).all())
+
+
 def update(db: Session, user: User, updates: dict) -> User:
     """Update fields and flush; the application owns the transaction."""
     for field, value in updates.items():

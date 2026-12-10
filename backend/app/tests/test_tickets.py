@@ -5,6 +5,11 @@ import pytest
 from app.models.user import User
 
 
+def set_client_user(client, cookies):
+    client.cookies.clear()
+    client.cookies.set("access_token", cookies["access_token"])
+
+
 def test_unauthenticated_ticket_access(client):
     """Unauthenticated request to protected ticket endpoint is rejected (401)."""
     response = client.get("/api/tickets")
@@ -80,8 +85,10 @@ def test_customer_cannot_view_others_ticket(client, seed_data, register_and_logi
     assert response.status_code == 403
 
 
-def test_support_view_all_tickets(client, db_session, seed_data, register_and_login):
-    """Support agents can view all tickets across all customers."""
+def test_support_only_sees_assigned_tickets_and_admin_sees_all(
+    client, db_session, seed_data, register_and_login
+):
+    """Support agents see only their assignments; admins see the full queue."""
     # Customer creates ticket
     cust_cookies = register_and_login("Cust", "cust@example.com")
     client.post(
@@ -94,22 +101,132 @@ def test_support_view_all_tickets(client, db_session, seed_data, register_and_lo
         },
         cookies=cust_cookies,
     )
+    client.post(
+        "/api/tickets",
+        json={
+            "title": "Another customer question",
+            "description": "This issue remains unassigned for the support team.",
+            "category_id": 1,
+            "priority_id": 1,
+        },
+        cookies=cust_cookies,
+    )
 
-    # Support user registers and gets assigned Support role (role_id 2)
     supp_cookies = register_and_login("Support User", "supp@example.com")
-    support_user = db_session.query(User).filter(User.email == "supp@example.com").first()
-    support_user.role_id = 2  # Support role
+    support_user = db_session.query(User).filter_by(email="supp@example.com").one()
+    support_user.role_id = 2
+    other_cookies = register_and_login("Other Support", "other-supp@example.com")
+    other_user = db_session.query(User).filter_by(email="other-supp@example.com").one()
+    other_user.role_id = 2
+    admin_cookies = register_and_login("Admin User", "admin@example.com")
+    admin = db_session.query(User).filter_by(email="admin@example.com").one()
+    admin.role_id = 3
+    db_session.commit()
+    assert client.get("/api/auth/me", cookies=supp_cookies).json()["role_name"] == "Support"
+    assert client.get("/api/auth/me", cookies=other_cookies).json()["role_name"] == "Support"
+    assert client.get("/api/auth/me", cookies=admin_cookies).json()["role_name"] == "Admin"
+
+    ticket_id = client.get("/api/tickets/", cookies=cust_cookies).json()["tickets"][0]["ticket_id"]
+    assigned = client.patch(
+        f"/api/tickets/{ticket_id}",
+        json={"assigned_to": str(support_user.user_id)},
+        cookies=admin_cookies,
+    )
+    assert assigned.status_code == 200
+    assert assigned.json()["assigned_to"] == str(support_user.user_id)
+
+    set_client_user(client, supp_cookies)
+    assigned_list = client.get("/api/tickets").json()
+    set_client_user(client, other_cookies)
+    other_list = client.get("/api/tickets").json()
+    set_client_user(client, admin_cookies)
+    admin_list = client.get("/api/tickets").json()
+    assert assigned_list["total"] == 1
+    assert assigned_list["tickets"][0]["assigned_to"] == str(support_user.user_id)
+    assert other_list["total"] == 0
+    assert admin_list["total"] == 2
+    assert client.get(f"/api/tickets/{ticket_id}", cookies=other_cookies).status_code == 404
+    assert client.get(f"/api/tickets/{ticket_id}", cookies=admin_cookies).status_code == 200
+
+
+def test_admin_and_assigned_agent_can_reply_but_other_agents_cannot(
+    client, db_session, seed_data, register_and_login
+):
+    customer_cookies = register_and_login("Ticket Customer", "replies-customer@example.com")
+    created = client.post(
+        "/api/tickets/",
+        json={
+            "title": "Reply access test",
+            "description": "Check assigned support and admin reply permissions.",
+            "category_id": 1,
+            "priority_id": 1,
+        },
+        cookies=customer_cookies,
+    )
+    ticket_id = created.json()["ticket_id"]
+
+    assigned_cookies = register_and_login("Assigned Agent", "assigned-agent@example.com")
+    assigned_agent = db_session.query(User).filter_by(email="assigned-agent@example.com").one()
+    assigned_agent.role_id = 2
+    other_cookies = register_and_login("Other Agent", "other-agent@example.com")
+    other_agent = db_session.query(User).filter_by(email="other-agent@example.com").one()
+    other_agent.role_id = 2
+    admin_cookies = register_and_login("Ticket Admin", "ticket-admin@example.com")
+    admin = db_session.query(User).filter_by(email="ticket-admin@example.com").one()
+    admin.role_id = 3
     db_session.commit()
 
-    response = client.get("/api/tickets", cookies=supp_cookies)
-    assert response.status_code == 200
-    data = response.json()
-    assert data["total"] >= 1
-    assert len(data["tickets"]) >= 1
+    available_agents = client.get("/api/admin/support-agents", cookies=admin_cookies)
+    assert available_agents.status_code == 200
+    assert {agent["user_id"] for agent in available_agents.json()} == {
+        str(assigned_agent.user_id),
+        str(other_agent.user_id),
+    }
+    assert client.get("/api/admin/support-agents", cookies=customer_cookies).status_code == 403
+
+    assert client.patch(
+        f"/api/tickets/{ticket_id}",
+        json={"assigned_to": str(assigned_agent.user_id)},
+        cookies=admin_cookies,
+    ).status_code == 200
+
+    assert client.post(
+        f"/api/tickets/{ticket_id}/messages",
+        json={"message": "Unassigned agent cannot reply."},
+        cookies=other_cookies,
+    ).status_code == 404
+    assert client.patch(
+        f"/api/tickets/{ticket_id}",
+        json={"status_id": 2},
+        cookies=other_cookies,
+    ).status_code == 404
+    assert client.patch(
+        f"/api/tickets/{ticket_id}",
+        json={"assigned_to": str(other_agent.user_id)},
+        cookies=assigned_cookies,
+    ).status_code == 403
+
+    assert client.post(
+        f"/api/tickets/{ticket_id}/messages",
+        json={"message": "Assigned agent can reply."},
+        cookies=assigned_cookies,
+    ).status_code == 201
+    assert client.post(
+        f"/api/tickets/{ticket_id}/messages",
+        json={"message": "Admin can also reply."},
+        cookies=admin_cookies,
+    ).status_code == 201
+
+    admin_view = client.get(f"/api/tickets/{ticket_id}", cookies=admin_cookies)
+    assert admin_view.status_code == 200
+    assert [message["message"] for message in admin_view.json()["messages"]] == [
+        "Assigned agent can reply.",
+        "Admin can also reply.",
+    ]
 
 
-def test_support_update_ticket_status(client, db_session, seed_data, register_and_login):
-    """Support user can update ticket status."""
+def test_assigned_support_can_update_ticket_status(client, db_session, seed_data, register_and_login):
+    """An assigned support user can update the ticket status."""
     cust_cookies = register_and_login("Cust 3", "cust3@example.com")
     create_res = client.post(
         "/api/tickets",
@@ -127,9 +244,17 @@ def test_support_update_ticket_status(client, db_session, seed_data, register_an
     supp_cookies = register_and_login("Support Agent 2", "supp2@example.com")
     support_user = db_session.query(User).filter(User.email == "supp2@example.com").first()
     support_user.role_id = 2
+    admin_cookies = register_and_login("Admin 2", "admin2@example.com")
+    admin = db_session.query(User).filter_by(email="admin2@example.com").one()
+    admin.role_id = 3
     db_session.commit()
+    assigned = client.patch(
+        f"/api/tickets/{ticket_id}",
+        json={"assigned_to": str(support_user.user_id)},
+        cookies=admin_cookies,
+    )
+    assert assigned.status_code == 200
 
-    # Support updates status
     patch_res = client.patch(
         f"/api/tickets/{ticket_id}",
         json={"status_id": 2},
@@ -188,14 +313,33 @@ def test_ticket_update_validates_nulls_and_assignee(client, db_session, seed_dat
     register_and_login("Support", "assignment-support@example.com")
     agent = db_session.query(User).filter_by(email="assignment-support@example.com").one()
     agent.role_id = 2
+    admin_cookies = register_and_login("Admin", "assignment-admin@example.com")
+    admin = db_session.query(User).filter_by(email="assignment-admin@example.com").one()
+    admin.role_id = 3
     db_session.commit()
     for field in ("category_id", "priority_id", "status_id"):
-        assert client.patch(f"/api/tickets/{ticket_id}", json={field: None}).status_code == 400
+        assert client.patch(
+            f"/api/tickets/{ticket_id}",
+            json={field: None},
+            cookies=admin_cookies,
+        ).status_code == 400
     for assignee in (str(uuid4()), str(customer.user_id)):
-        assert client.patch(f"/api/tickets/{ticket_id}", json={"assigned_to": assignee}).status_code == 400
-    response = client.patch(f"/api/tickets/{ticket_id}", json={"assigned_to": str(agent.user_id)})
+        assert client.patch(
+            f"/api/tickets/{ticket_id}",
+            json={"assigned_to": assignee},
+            cookies=admin_cookies,
+        ).status_code == 400
+    response = client.patch(
+        f"/api/tickets/{ticket_id}",
+        json={"assigned_to": str(agent.user_id)},
+        cookies=admin_cookies,
+    )
     assert response.status_code == 200
     assert response.json()["assigned_to_name"] == "Support"
-    response = client.patch(f"/api/tickets/{ticket_id}", json={"assigned_to": None})
+    response = client.patch(
+        f"/api/tickets/{ticket_id}",
+        json={"assigned_to": None},
+        cookies=admin_cookies,
+    )
     assert response.status_code == 200
     assert response.json()["assigned_to_name"] is None

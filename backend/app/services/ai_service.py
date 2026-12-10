@@ -4,13 +4,12 @@ Uses backend-driven calls to an OpenAI-compatible API with strict schema validat
 AI recommendations are advisory and require human agent approval before taking effect.
 """
 from app.db.unit_of_work import transactional
-from app.core.errors import ApplicationError, NotFound, ServiceUnavailable
+from app.core.errors import ApplicationError, ServiceUnavailable
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.integrations.ai_client import call_ai_api as _call_ai_api
 from app.repositories import (
     ai_insight_repo,
-    ticket_repo,
     category_repo,
     priority_repo,
     sentiment_repo,
@@ -18,19 +17,18 @@ from app.repositories import (
 )
 from app.schemas.ai_schema import AIAnalyzeOut, AIDraftReplyOut
 from app.mappers.response_mapper import to_analyze_dto, to_draft_reply_dto
+from app.models.user import User
+from app.services.ticket_service import get_ticket
 
 
 @transactional
-def analyze_ticket(db: Session, ticket_id: int) -> AIAnalyzeOut:
+def analyze_ticket(db: Session, ticket_id: int, user: User) -> AIAnalyzeOut:
     """
     Analyze a ticket using AI: extracts a summary, suggests category/priority,
     and analyzes customer sentiment. Validates suggestions against database records,
     falling back safely to None if the AI hallucinates an unknown entity.
     """
-    ticket = ticket_repo.get_by_id(db, ticket_id)
-    if not ticket:
-        raise NotFound(detail="Ticket not found"
-        )
+    ticket = get_ticket(db, ticket_id, user)
 
     # Fetch valid category and priority names from database
     categories = category_repo.get_all(db)
@@ -102,15 +100,12 @@ Return JSON with these fields:
 
 
 @transactional
-def draft_reply(db: Session, ticket_id: int) -> AIDraftReplyOut:
+def draft_reply(db: Session, ticket_id: int, user: User) -> AIDraftReplyOut:
     """
     Generate an AI draft reply using relevant Knowledge Base articles as context.
     Support staff must review and approve before sending to customer.
     """
-    ticket = ticket_repo.get_by_id(db, ticket_id)
-    if not ticket:
-        raise NotFound(detail="Ticket not found"
-        )
+    ticket = get_ticket(db, ticket_id, user)
 
     # Find relevant Knowledge Base articles using ticket keywords
     keywords = ticket.title.split()[:5]

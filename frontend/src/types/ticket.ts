@@ -15,6 +15,7 @@ export interface Ticket {
   category_name: string;
   priority_name: string;
   status_name: string;
+  assigned_to: string | null;
   assigned_to_name: string | null;
   messages: TicketMessage[];
   created_at: string;

@@ -6,6 +6,7 @@ from .lookup_routes import router as lookup_router
 from .help_routes import router as help_router
 from .copilot_routes import router as copilot_router
 from .notification_routes import router as notification_router
+from .admin_routes import router as admin_router
 
 __all__ = [
     "auth_router",
@@ -16,4 +17,5 @@ __all__ = [
     "help_router",
     "copilot_router",
     "notification_router",
+    "admin_router",
 ]

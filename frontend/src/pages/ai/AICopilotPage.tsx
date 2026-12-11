@@ -465,9 +465,9 @@ export const AICopilotPage: React.FC = () => (
       <CopilotWorkspace enabled={false} />
     </div>
     <div className="absolute inset-0 flex items-center justify-center bg-white/30 p-5">
-      <section aria-labelledby="copilot-coming-soon" className="w-full max-w-md rounded-3xl border border-violet-100 bg-white/95 p-8 text-center shadow-xl shadow-slate-200/60">
-        <div className="mx-auto mb-5 w-14 h-14 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center"><LockKeyhole size={25} /></div>
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 bg-violet-50 rounded-full px-3 py-1"><Sparkles size={13} /> Coming soon</span>
+      <section aria-labelledby="copilot-coming-soon" className="w-full max-w-md rounded-3xl border border-white bg-white/95 p-8 text-center shadow-xl shadow-slate-200/60">
+        <div className="mx-auto mb-5 w-14 h-14 rounded-2xl bg-violet-50 text-slate-900 flex items-center justify-center"><LockKeyhole size={25} /></div>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 bg-white rounded-full px-3 py-1"><Sparkles size={13} /> Coming soon</span>
         <h1 id="copilot-coming-soon" className="text-2xl font-bold text-slate-900 mt-4">AI conversations are on the way</h1>
         <p className="text-sm text-slate-500 leading-relaxed mt-3">Chat with your support copilot when the AI feature is available. Conversations and chat history are currently unavailable.</p>
         <Link to="/articles" className="inline-flex mt-6 px-5 py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold hover:bg-slate-700">Browse Knowledge Base</Link>

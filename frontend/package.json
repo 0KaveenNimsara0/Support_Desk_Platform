@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "dev:test": "vite --host 127.0.0.1 --port 5174 --strictPort",
+    "dev:test": "vite --host 127.0.0.1 --port 5174 --strictPort --bypass-lock",
     "cy:run": "cypress run --browser electron",
     "cy:open": "cypress open",
     "test:e2e": "start-server-and-test dev:test http://127.0.0.1:5174 cy:run"

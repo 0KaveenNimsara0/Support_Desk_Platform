@@ -7,6 +7,7 @@ function openEditor() {
 }
 describe('Rich articles and document imports', () => {
   beforeEach(() => {
+    cy.clearLocalStorage();
     mockApi('Support');
     cy.intercept('GET', '**/api/articles/1', article);
   });
@@ -167,12 +168,38 @@ describe('Rich articles and document imports', () => {
     cy.get('dialog').then($dialog => expect($dialog[0].scrollWidth).to.be.at.most(390));
     cy.screenshot('article-editor-mobile', { capture: 'viewport' });
   });
-  it('closes with Escape and restores the original article on reopen', () => {
+  it('closes with Escape and restores the autosaved draft on reopen', () => {
     openEditor();
     cy.get('[contenteditable=true]').type('{selectall}Unsaved draft text');
     cy.get('dialog').trigger('cancel');
     cy.get('dialog[open]').should('not.exist');
     cy.contains('button', 'Edit Article').click();
-    cy.get('[contenteditable=true]').should('contain', 'important instructions').and('not.contain', 'Unsaved draft');
+    cy.get('[contenteditable=true]').should('contain', 'Unsaved draft text');
+  });
+  it('closes from the outside and keeps the autosaved draft', () => {
+    openEditor();
+    cy.get('[contenteditable=true]').type('{selectall}Outside click draft content');
+    cy.get('body').click(1, 1);
+    cy.get('dialog[open]').should('not.exist');
+    cy.contains('button', 'Edit Article').click();
+    cy.get('[contenteditable=true]').should('contain', 'Outside click draft content');
+  });
+  it('manually saves and clears the draft', () => {
+    openEditor();
+    cy.get('input[placeholder*=Reset]').clear().type('Draft title');
+    cy.get('[contenteditable=true]').type('{selectall}Manual draft content');
+    cy.contains('button', 'Save draft').click();
+    cy.get('dialog').should('contain', 'Draft saved on this device.');
+    cy.window().its('localStorage').invoke('getItem', 'support-desk:article-draft:1').should('contain', 'Manual draft content');
+    cy.contains('button', 'Clear draft').click();
+    cy.get('dialog').should('contain', 'Draft cleared.');
+    cy.get('input[placeholder*=Reset]').should('have.value', 'Account recovery guide');
+    cy.get('[contenteditable=true]').should('contain', 'important instructions');
+    cy.window().its('localStorage').invoke('getItem', 'support-desk:article-draft:1').should('be.null');
+  });
+  it('uses an icon-only close control', () => {
+    openEditor();
+    cy.get('button[aria-label="Close article editor"] svg').should('exist');
+    cy.get('button[aria-label="Close article editor"]').should('not.contain.text', 'Close');
   });
 });
